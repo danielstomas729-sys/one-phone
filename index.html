@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>one phone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f7;
+            --text-primary: #111111;
+            --text-secondary: #666666;
+            --border-color: #e0e0e0;
+            --bubble-user-start: #f1f1f1;
+            --bubble-user-end: #e0e0e0;
+            --bubble-ai-start: #111111;
+            --bubble-ai-end: #333333;
+            --user-font: #111111;
+            --ai-font: #ffffff;
+            --button-bg: #111111;
+            --button-hover: #333333;
+            --danger-color: #dc2626;
+            --warning-color: #f97316;
+            --success-color: #16a34a;
+            --info-color: #3b82f6;
+            --unread-dot: #ff3b30;
+            --read-check: #34c759;
+            --avatar-radius: 0px;
+            --global-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Courier New', monospace;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2a2a2a;
+            --text-primary: #e0e0e0;
+            --text-secondary: #888888;
+            --border-color: #444444;
+            --bubble-user-start: #3a3a3a;
+            --bubble-user-end: #4a4a4a;
+            --bubble-ai-start: #555555;
+            --bubble-ai-end: #666666;
+            --user-font: #e0e0e0;
+            --ai-font: #e0e0e0;
+            --button-bg: #555555;
+            --button-hover: #666666;
+            --unread-dot: #ff453a;
+            --read-check: #30d158;
+            --danger-color: #888888;
+            --avatar-radius: 0px;
+        }
+
+        body {
+            font-family: var(--global-font-family);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s, color 0.3s;
+            font-size: 16px;
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+        }
+
+        .phone {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            background: var(--bg-primary);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes typingPulse {
+            0% { opacity: 0.5; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+            100% { opacity: 0.5; transform: scale(0.98); }
+        }
+        @keyframes dotFade {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+        @keyframes checkPop {
+            0% { opacity: 0; transform: scale(0); }
+            80% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .fade-in-up { animation: fadeInUp 0.3s ease forwards; }
+        .slide-in { animation: slideIn 0.3s ease forwards; }
+        .zoom-in { animation: zoomIn 0.2s ease forwards; }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: var(--border-color); }
+        ::-webkit-scrollbar-thumb { background: var(--text-secondary); border-radius: 2px; }
+
+        .status-bar {
+            padding: 10px 20px 6px 20px;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: flex-end;
+            border-bottom: 0.5px solid var(--border-color);
+            background: var(--bg-primary);
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 12px;
+            scroll-behavior: smooth;
+        }
+
+        button, .btn, .icon-btn, .back-btn, .settings-back, .style-back {
+            background: var(--button-bg);
+            border: none;
+            padding: 10px 16px;
+            font-family: inherit;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: var(--bg-primary);
+            transition: all 0.2s ease;
+            transform: translateY(0);
+            border-radius: 0;
+            letter-spacing: -0.01em;
+        }
+
+        button:hover, .btn:hover { background: var(--button-hover); transform: translateY(-1px); }
+        button:active, .btn:active { transform: translateY(1px); }
+
+        .icon-btn {
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            padding: 6px 10px;
+        }
+
+        .icon-btn:hover { background: var(--bg-secondary); transform: scale(1.02); }
+
+        .back-btn, .settings-back, .style-back {
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            padding: 6px 12px;
+        }
+
+        .btn-danger { background: var(--danger-color); }
+        .btn-warning { background: var(--warning-color); }
+        .btn-success { background: var(--success-color); }
+        .btn-info { background: var(--info-color); }
+
+        .button-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .button-group button { flex: 1; min-width: 70px; }
+        .button-row { display: flex; gap: 10px; margin-top: 12px; }
+        .button-row button { flex: 1; }
+
+        .settings-page, .style-page, .myhome-page, .worldbook-page, .wallet-page, .contacts-page, .contact-profile-page, .shop-page, .customer-service-page, .cart-page, .mask-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            animation: slideIn 0.3s ease;
+        }
+
+        .settings-header, .style-header, .myhome-header, .worldbook-header, .wallet-header, .contacts-header, .contact-profile-header, .shop-header, .customer-service-header, .cart-header, .mask-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: var(--bg-primary);
+        }
+
+        .settings-content, .style-content, .myhome-content, .worldbook-content, .wallet-content, .contacts-content, .contact-profile-content, .shop-content, .customer-service-content, .cart-content, .mask-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .settings-section {
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 14px;
+        }
+
+        .settings-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .settings-item { margin-bottom: 10px; }
+        .settings-item label {
+            display: block;
+            font-size: 0.65rem;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+        }
+
+        .settings-item input, .settings-item select, .settings-item textarea {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 9px 12px;
+            font-size: 0.75rem;
+            border-radius: 0;
+            font-family: inherit;
+        }
+
+        .profile-card {
+            background: var(--bg-primary);
+            border-radius: 24px;
+            padding: 24px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: 1px solid var(--border-color);
+        }
+        .profile-header {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .profile-avatar-large {
+            width: 80px;
+            height: 80px;
+            background: var(--bg-secondary);
+            background-size: cover;
+            background-position: center;
+            border-radius: var(--avatar-radius);
+        }
+        .profile-info-large { flex: 1; }
+        .profile-name-large { font-size: 1.4rem; font-weight: 600; margin-bottom: 4px; }
+        .profile-account-large { font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 6px; }
+        .profile-bio-large { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.4; }
+        .stat-row {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+        }
+        .stat-item { text-align: center; }
+        .stat-number { font-weight: 700; font-size: 1rem; }
+        .stat-label { font-size: 0.6rem; color: var(--text-secondary); margin-top: 4px; }
+
+        .feed-item {
+            background: var(--bg-primary);
+            padding: 14px;
+            margin-bottom: 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+        .feed-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .feed-avatar {
+            width: 36px;
+            height: 36px;
+            background: var(--border-color);
+            background-size: cover;
+            border-radius: var(--avatar-radius);
+        }
+        .feed-author { font-weight: 600; font-size: 0.8rem; }
+        .feed-time { font-size: 0.55rem; color: var(--text-secondary); margin-left: auto; }
+        .feed-text { font-size: 0.75rem; margin-bottom: 8px; line-height: 1.4; }
+        .feed-actions { display: flex; gap: 16px; margin-top: 8px; font-size: 0.6rem; color: var(--text-secondary); }
+        .feed-actions button { background: none; color: var(--text-secondary); font-size: 0.6rem; padding: 0; margin-right: 12px; cursor: pointer; }
+        .comment-section { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color); }
+        .comment-item { font-size: 0.65rem; padding: 4px 0; }
+
+        .worldbook-entry {
+            background: var(--bg-secondary);
+            padding: 16px;
+            margin-bottom: 16px;
+            border-left: 3px solid var(--text-secondary);
+        }
+
+        .message-wrapper { position: relative; }
+        .unread-dot { position: absolute; bottom: 2px; left: -6px; width: 8px; height: 8px; background: var(--unread-dot); border-radius: 50%; }
+        .read-check { position: absolute; bottom: 2px; right: -6px; width: 10px; height: 10px; background: var(--read-check); border-radius: 50%; animation: checkPop 0.3s ease-out forwards; }
+        .message-ai-wrapper .unread-dot { left: auto; right: -6px; }
+        .message-ai-wrapper .read-check { right: auto; left: -6px; }
+
+        .time-separator { text-align: center; font-size: 0.55rem; color: var(--text-secondary); margin: 6px 0; position: relative; }
+        .time-separator::before, .time-separator::after { content: ''; position: absolute; top: 50%; width: 20%; height: 1px; background: var(--border-color); }
+        .time-separator::before { left: 0; }
+        .time-separator::after { right: 0; }
+
+        .color-preview { width: 100%; height: 36px; margin-top: 6px; border: 1px solid var(--border-color); }
+        .preview-bubble { padding: 8px 12px; margin-top: 10px; font-size: 0.75rem; }
+        .bubble-gradient-preview { width: 100%; height: 40px; margin-top: 6px; }
+
+        .entry-card { background: var(--bg-primary); border: 1px solid var(--border-color); padding: 1.5rem 1.2rem; margin-bottom: 0.5rem; animation: fadeInUp 0.4s ease; }
+        .warning-zone { background: var(--bg-secondary); border-left: 3px solid var(--text-secondary); padding: 12px 14px; margin-bottom: 1.2rem; font-size: 0.8rem; line-height: 1.35; }
+        .profile-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+        .field-group label { display: block; font-size: 0.6rem; margin-bottom: 4px; color: var(--text-secondary); }
+
+        input, textarea, select {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 10px 12px;
+            font-size: 0.75rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .chat-item { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid var(--border-color); cursor: pointer; transition: background 0.2s; animation: slideIn 0.3s ease; }
+        .chat-item:hover { background: var(--bg-secondary); }
+        .chat-item.pinned { background: var(--bg-secondary); border-left: 3px solid var(--text-secondary); }
+        .chat-item.muted { opacity: 0.7; }
+        .chat-item.blocked { opacity: 0.5; background: var(--bg-secondary); }
+        .chat-avatar { width: 48px; height: 48px; background: var(--bg-secondary); background-size: cover; background-position: center; flex-shrink: 0; border-radius: var(--avatar-radius); }
+        .chat-info { flex: 1; }
+        .chat-name { font-weight: 600; font-size: 0.85rem; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .chat-last { font-size: 0.65rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .header-actions { display: flex; gap: 10px; }
+
+        .chat-header { padding: 10px 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: var(--bg-primary); }
+        .chat-header-left { display: flex; align-items: center; gap: 10px; }
+
+        .messages-area { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+        .message-wrapper { display: flex; align-items: flex-start; gap: 6px; max-width: 85%; animation: fadeInUp 0.25s ease; position: relative; cursor: pointer; }
+        .message-wrapper.selected { background: rgba(59,130,246,0.1); }
+        .message-you-wrapper { align-self: flex-start; }
+        .message-ai-wrapper { align-self: flex-end; flex-direction: row-reverse; }
+        .message-avatar { width: 36px; height: 36px; background: var(--bg-secondary); background-size: cover; background-position: center; flex-shrink: 0; cursor: pointer; border-radius: var(--avatar-radius); display: var(--avatar-display, flex); }
+        .message-content { display: flex; flex-direction: column; max-width: calc(100% - 42px); }
+        .bubble { padding: 8px 12px; font-size: 0.75rem; line-height: 1.35; word-break: break-word; cursor: pointer; }
+        .action-text { font-size: 0.55rem; color: var(--text-secondary); margin-top: 2px; margin-bottom: 2px; font-style: italic; }
+        .message-you .bubble { background: linear-gradient(135deg, var(--bubble-user-start), var(--bubble-user-end)); color: var(--user-font); }
+        .message-ai .bubble { background: linear-gradient(135deg, var(--bubble-ai-start), var(--bubble-ai-end)); color: var(--ai-font); }
+        .message-time { font-size: 0.5rem; color: var(--text-secondary); margin-top: 3px; margin-left: 8px; margin-right: 8px; }
+        .read-status { font-size: 0.45rem; color: var(--text-secondary); margin-left: 8px; display: inline-block; }
+        .typing-indicator { padding: 6px 12px; background: var(--bg-secondary); display: inline-block; font-size: 0.7rem; color: var(--text-secondary); align-self: flex-start; animation: typingPulse 1.2s infinite ease-in-out; border-radius: 16px; }
+        .input-area { padding: 10px; border-top: 1px solid var(--border-color); display: flex; gap: 8px; background: var(--bg-primary); align-items: center; }
+        .input-area input { flex: 1; border: 1px solid var(--border-color); padding: 10px 14px; font-size: 0.75rem; }
+        .input-area input::placeholder { color: #aaa; font-style: italic; }
+        .plus-btn { background: transparent; color: var(--text-primary); font-size: 1.2rem; padding: 6px 10px; width: 40px; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; display: none; justify-content: center; align-items: center; animation: fadeInUp 0.2s ease; }
+        .modal-content { background: var(--bg-primary); width: 85%; max-width: 320px; padding: 18px; border: 1px solid var(--border-color); }
+        .quote-message { font-size: 0.6rem; padding: 5px 7px; background: var(--bg-secondary); margin-bottom: 5px; border-left: 3px solid var(--text-secondary); color: var(--text-secondary); }
+        .multi-select-toolbar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-primary); border-top: 1px solid var(--border-color); padding: 10px; display: none; justify-content: space-around; z-index: 1500; animation: fadeInUp 0.2s ease; }
+        .multi-select-toolbar button { flex: 1; margin: 0 4px; }
+        .message-menu { position: fixed; background: var(--bg-primary); border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10001; display: none; flex-direction: column; min-width: 130px; animation: zoomIn 0.15s ease; }
+        .message-menu button { background: none; border: none; padding: 10px 14px; text-align: left; font-size: 0.75rem; color: var(--text-primary); cursor: pointer; transition: background 0.2s; }
+        .image-upload-area { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+        .range-value { display: inline-block; margin-left: 8px; font-size: 0.65rem; color: var(--text-secondary); }
+        .empty-state { text-align: center; padding: 40px; color: var(--text-secondary); font-size: 0.8rem; }
+        .pin-badge, .mute-badge, .block-badge { font-size: 0.55rem; color: var(--text-secondary); background: var(--bg-secondary); padding: 2px 5px; }
+        .bottom-nav { display: flex; justify-content: space-around; padding: 8px 0; border-top: 1px solid var(--border-color); background: var(--bg-primary); margin-top: auto; }
+        .nav-btn { background: transparent; color: var(--text-primary); flex: 1; text-align: center; padding: 8px; font-size: 0.7rem; cursor: pointer; }
+        .product-card { background: var(--bg-secondary); padding: 12px; margin-bottom: 12px; border-radius: 8px; display: flex; gap: 12px; align-items: center; }
+        .product-img { width: 60px; height: 60px; background: var(--border-color); background-size: cover; background-position: center; border-radius: 8px; }
+        .product-info { flex: 1; }
+        .product-name { font-weight: 600; font-size: 0.8rem; }
+        .product-price { color: var(--text-secondary); font-size: 0.7rem; }
+        .beautiful-card { background: #2c2c2c; border-radius: 12px; padding: 12px 16px; margin: 8px 0; display: flex; align-items: center; gap: 12px; color: #f0f0f0; border: 1px solid #444; }
+        .beautiful-card .card-avatar { width: 40px; height: 40px; background-size: cover; background-position: center; background: #444; border-radius: 20px; }
+        .beautiful-card .card-info { flex: 1; }
+        .beautiful-card .card-name { font-weight: 600; font-size: 0.85rem; }
+        .beautiful-card .card-amount { font-size: 1rem; font-weight: bold; color: #e0e0e0; }
+        .voice-call-modal { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; background: var(--bg-primary); border-radius: 20px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); z-index: 10002; display: none; text-align: center; border: 1px solid var(--border-color); }
+        .translate-badge { font-size: 0.45rem; background: var(--bg-secondary); padding: 2px 6px; border-radius: 10px; margin-left: 8px; cursor: pointer; }
+        .search-result-item { padding: 12px; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+        .friend-request-item { padding: 12px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        
+        @media (max-width: 450px) {
+            .message-wrapper { max-width: 90%; }
+            .button-group button { min-width: 65px; }
+            .chat-name { font-size: 0.8rem; }
+        }
+        
+        .special-message { background: var(--bg-secondary); border-left: 3px solid var(--text-secondary); padding: 10px; margin: 5px 0; }
+        .wallet-balance { font-size: 1.5rem; font-weight: bold; color: var(--text-primary); text-align: center; padding: 20px; }
+        .contact-list-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+        .cs-messages-area { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+        .edit-profile-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; display: none; justify-content: center; align-items: center; }
+        .edit-profile-modal .modal-content { background: var(--bg-primary); width: 85%; max-width: 340px; padding: 20px; border-radius: 12px; }
+    </style>
+</head>
+<body>
+<div class="phone">
+    <div class="status-bar"><span id="currentTime"></span></div>
+    <div class="main-content" id="mainContent">
+        <div id="entryView"><div class="entry-card"><div class="warning-zone">你的世界包括我嗎？</div><div class="section-title">[ 初始档案 ]</div><div class="profile-fields"><div class="field-group"><label>头像</label><input type="file" id="userAvatarFile" accept="image/*"></div><div class="field-group"><label>昵称</label><input type="text" id="userName" placeholder="如何称呼你"></div><div class="field-group"><label>手机号</label><input type="tel" id="userPhone" placeholder="手机号"></div><div class="field-group"><label>生日</label><input type="date" id="userBirth"></div><div class="field-group"><label>个性签名</label><input type="text" id="userBio" placeholder="写点什么..."></div><div class="field-group"><label>账号</label><input type="text" id="userAccount" placeholder="例如: coldnight@dark"></div></div><button id="enterChatBtn" class="start-btn">进入世界</button></div></div>
+        <div id="chatListView" style="display: none;"><div class="list-header"><h4>对话</h4><div class="header-actions"><button class="icon-btn" id="addContactBtn">添加</button><button class="icon-btn" id="myHomeBtn">我的</button><button class="icon-btn" id="settingsBtn">设置</button><button class="icon-btn" id="walletBtn">Pay</button><button class="icon-btn" id="shopBtn">商店</button><button class="icon-btn" id="maskBtn">面具</button></div></div><div class="chat-list" id="chatListContainer"></div><div class="bottom-nav"><button class="nav-btn" id="contactsListBtn">联系人</button></div></div>
+        <div id="singleChatView" style="display: none; flex-direction: column; height: 100%;"><div class="chat-header"><div class="chat-header-left"><button class="back-btn" id="backToListBtn">←</button><div class="chat-header-name" id="chatHeaderName">...</div><button id="diaryBtn" class="icon-btn" style="font-size:0.7rem;">日记</button></div><div class="header-actions"><button class="icon-btn" id="openContactProfileBtn">资料</button><button class="icon-btn" id="openStylePageBtn">样式</button></div></div><div class="messages-area" id="messagesArea"></div><div class="input-area"><button class="plus-btn" id="plusBtn">+</button><input type="text" id="messageInput" placeholder="输入消息..."><button class="send-btn" id="sendMsgBtn">发送</button></div></div>
+    </div>
+    
+    <div class="settings-page" id="settingsPage"><div class="settings-header"><button class="settings-back" id="settingsBackBtn">←</button><h4>设置</h4></div><div class="settings-content"><div class="settings-section"><div class="settings-title">人物通用指令</div><div class="settings-item"><textarea id="globalPersona" placeholder="描述AI的角色性格..."></textarea></div></div><div class="settings-section"><div class="settings-title">自动翻译</div><div class="settings-item"><label>开启自动翻译</label><select id="autoTranslateToggle"><option value="false">关闭</option><option value="true">开启</option></select></div><div class="settings-item"><label>目标语言</label><select id="targetLang"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div></div><div class="settings-section"><div class="settings-title">动作描写指令</div><div class="settings-item"><label>开启动作描写</label><select id="actionToggle"><option value="false">关闭</option><option value="true">开启</option></select></div><div class="settings-item"><label>动作描写指令</label><input type="text" id="defaultAction" placeholder="例如: 轻轻点头"></div></div><div class="settings-section"><div class="settings-title">时区设置</div><div class="settings-item"><label>我的时区</label><select id="myTimezone"><option value="8">UTC+8 北京时间</option><option value="0">UTC+0 伦敦</option><option value="-5">UTC-5 纽约</option><option value="9">UTC+9 东京</option></select></div><div class="settings-item"><label>对方时区</label><select id="otherTimezone"><option value="8">UTC+8 北京时间</option><option value="0">UTC+0 伦敦</option><option value="-5">UTC-5 纽约</option><option value="9">UTC+9 东京</option></select></div></div><div class="settings-section"><div class="settings-title">字体设置</div><div class="settings-item"><label>字体链接</label><input type="text" id="fontUrl" placeholder="https://example.com/font.woff2"><div class="button-row"><button id="applyFontBtn">应用字体</button><button id="resetFontBtn">恢复默认</button></div></div></div><div class="settings-section"><div class="settings-title">全局语言</div><div class="settings-item"><label>界面语言</label><select id="globalLanguage"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div></div><div class="settings-section"><div class="settings-title">对话间隔设置</div><div class="settings-item"><label>回复间隔时间 (秒)</label><input type="number" id="replyIntervalSec" min="1" max="30" value="3"></div></div><div class="settings-section"><div class="settings-title">主动发消息设置</div><div class="settings-item"><label>开启主动发消息</label><select id="autoActiveMsg"><option value="false">关闭</option><option value="true">开启</option></select></div><div class="settings-item"><label>频率 (分钟/条)</label><input type="number" id="activeMsgInterval" min="1" max="60" value="10"></div><div class="settings-item"><label>日记频率 (分钟/篇)</label><input type="number" id="diaryInterval" min="1" max="120" value="30"></div></div><div class="settings-section"><div class="settings-title">喜好设置</div><div class="settings-item"><label>主题模式</label><select id="themeMode"><option value="light">浅色模式</option><option value="dark">深色模式</option></select></div><div class="settings-item"><label>整体圆框头像</label><select id="globalRoundAvatar"><option value="false">关闭</option><option value="true">开启</option></select></div></div><div class="settings-section"><div class="settings-title">主页背景图</div><div class="settings-item"><label>背景图片URL</label><input type="text" id="homeBgUrl" placeholder="图片链接"><input type="file" id="homeBgFile" accept="image/*"><div class="button-row"><button id="applyHomeBgBtn">应用背景图</button><button id="clearHomeBgBtn">恢复默认</button></div></div></div><div class="settings-section"><div class="settings-title">API设置</div><div class="settings-item"><label>API地址</label><input type="text" id="apiUrl" placeholder="https://api.openai.com/v1/chat/completions"></div><div class="settings-item"><label>API Key</label><input type="password" id="apiKey" placeholder="sk-..."></div><div class="settings-item"><label>模型选择</label><select id="apiModel"><option value="gpt-3.5-turbo">GPT-3.5-Turbo</option><option value="gpt-4">GPT-4</option><option value="gpt-4-turbo">GPT-4-Turbo</option><option value="gpt-4o">GPT-4o</option><option value="claude-3-opus">Claude 3 Opus</option><option value="claude-3-sonnet">Claude 3 Sonnet</option><option value="deepseek-chat">DeepSeek Chat</option><option value="qwen-turbo">通义千问 Turbo</option><option value="glm-4">智谱 GLM-4</option><option value="moonshot-v1">Moonshot Kimi</option><option value="yi-34b-chat">Yi-34B Chat</option><option value="baichuan2">Baichuan 2</option><option value="mistral-large">Mistral Large</option><option value="llama-3-70b">LLaMA 3 70B</option><option value="custom">自定义模型</option></select></div><div class="settings-item" id="customModelDiv" style="display:none;"><label>自定义模型名称</label><input type="text" id="customModel" placeholder="输入模型名称"></div><div class="settings-item"><label>温度 (0-2)</label><input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7"><span class="range-value" id="temperatureValue">0.7</span></div><div class="settings-item"><label>记忆条数 (1-50)</label><input type="number" id="memoryCount" min="1" max="50" value="10"></div><div class="button-row"><button id="testApiBtn">测试连接</button></div></div></div></div>
+    <div class="style-page" id="stylePage"><div class="style-header"><button class="style-back" id="styleBackBtn">←</button><h4>样式设置</h4></div><div class="style-content"><div class="settings-section"><div class="settings-title">联系人/群聊人设</div><div class="settings-item"><textarea id="contactPersona"></textarea><button id="savePersonaBtn">保存人设</button></div><div class="settings-item"><label>单次回复最大消息数量 (1-5)</label><input type="number" id="maxReplyCount" min="1" max="5" value="1"></div></div><div class="settings-section"><div class="settings-title">聊天输入框文案</div><div class="settings-item"><label>自定义占位符</label><input type="text" id="inputPlaceholder" placeholder="例如: 输入消息..."><button id="applyPlaceholderBtn">应用</button></div></div><div class="settings-section"><div class="settings-title">头像样式</div><div class="settings-item"><label>显示对方头像</label><select id="showOtherAvatar"><option value="true">开启</option><option value="false">关闭</option></select></div><div class="settings-item"><label>显示我方头像</label><select id="showMyAvatar"><option value="true">开启</option><option value="false">关闭</option></select></div></div><div class="settings-section"><div class="settings-title">气泡样式</div><div class="settings-item"><label>我的气泡渐变起始色</label><input type="color" id="myBubbleStart" value="#f1f1f1"><label>我的气泡渐变结束色</label><input type="color" id="myBubbleEnd" value="#e0e0e0"><div class="bubble-gradient-preview" id="myBubblePreview"></div></div><div class="settings-item"><label>对方气泡渐变起始色</label><input type="color" id="otherBubbleStart" value="#111111"><label>对方气泡渐变结束色</label><input type="color" id="otherBubbleEnd" value="#333333"><div class="bubble-gradient-preview" id="otherBubblePreview"></div></div><div class="settings-item"><label>我的字体颜色</label><input type="color" id="myFontColor" value="#111111"><div class="color-preview" id="myFontPreview"></div></div><div class="settings-item"><label>对方字体颜色</label><input type="color" id="otherFontColor" value="#ffffff"><div class="color-preview" id="otherFontPreview"></div></div><div class="settings-item"><label>气泡CSS代码</label><textarea id="bubbleCss"></textarea><button id="applyBubbleCssBtn">应用CSS</button></div><div class="preview-bubble" id="bubblePreview">预览文本</div></div><div class="settings-section"><div class="settings-title">背景设置</div><div class="settings-item"><label>背景颜色</label><input type="color" id="bgColor" value="#ffffff"><div class="color-preview" id="bgPreview"></div></div><div class="settings-item"><label>渐变起色</label><input type="color" id="gradientStart" value="#ffffff"><label>渐变止色</label><input type="color" id="gradientEnd" value="#f0f0f0"><button id="applyGradientBtn">应用渐变背景</button></div><div class="settings-item"><label>背景图片</label><div class="image-upload-area"><input type="text" id="bgImageUrl" placeholder="图片链接"><input type="file" id="bgImageFile" accept="image/*"></div><div class="button-group"><button id="applyBgImageBtn">应用背景图</button><button id="clearBgImageBtn">取消背景图</button></div></div></div></div></div>
+    <div class="wallet-page" id="walletPage"><div class="wallet-header"><button class="back-btn" id="walletBackBtn">←</button><h4>钱包</h4></div><div class="wallet-content"><div class="wallet-balance" id="walletBalance">0.00</div><div class="button-row"><button id="modifyBalanceBtn" class="btn-info">修改余额</button></div><div class="settings-section"><div class="settings-title">交易记录</div><div id="transactionsList"></div></div></div></div>
+    <div class="contacts-page" id="contactsPage"><div class="contacts-header"><button class="back-btn" id="contactsBackBtn">←</button><h4>联系人</h4><div class="header-actions"><button class="icon-btn" id="searchContactBtn">添加好友</button></div></div><div class="contacts-content"><div id="contactsListPage"></div><div id="searchResults" style="margin-top:12px;"></div><div id="friendRequestsList"></div></div></div>
+    <div class="contact-profile-page" id="contactProfilePage"><div class="contact-profile-header"><button class="back-btn" id="contactProfileBackBtn">←</button><h4 id="contactProfilePageName">联系人资料</h4></div><div class="contact-profile-content" id="contactProfileContent"></div></div>
+    <div class="shop-page" id="shopPage"><div class="shop-header"><button class="back-btn" id="shopBackBtn">←</button><h4>商店</h4><input type="text" id="shopSearch" placeholder="搜索商品" style="flex:1; margin:0 10px; padding:6px;"></div><div class="shop-content"><div class="button-row"><button id="addProductBtn" class="btn-info">添加商品</button><button id="viewCartPageBtn" class="btn-info">购物车</button><button id="viewOrdersBtn" class="btn-info">购买记录</button></div><div id="productList"></div></div></div>
+    <div class="cart-page" id="cartPage"><div class="cart-header"><button class="back-btn" id="cartBackBtn">←</button><h4>购物车</h4></div><div class="cart-content"><div id="cartList"></div><div class="button-row"><button id="checkoutBtn" class="btn-success">结算</button></div></div></div>
+    <div class="customer-service-page" id="customerServicePage"><div class="customer-service-header"><button class="back-btn" id="csBackBtn">←</button><h4>客服小助手</h4></div><div class="customer-service-content" style="display:flex; flex-direction:column; height:100%;"><div class="cs-messages-area" id="csMessagesArea"></div><div class="input-area" style="border-top:1px solid var(--border-color);"><input type="text" id="csInput" placeholder="询问客服..."><button id="csSendBtn">发送</button></div></div></div>
+    <div class="mask-page" id="maskPage"><div class="mask-header"><button class="back-btn" id="maskBackBtn">←</button><h4>面具·切换账户</h4></div><div class="mask-content"><div class="profile-fields"><div class="field-group"><label>头像</label><input type="file" id="maskAvatar" accept="image/*"><input type="text" id="maskAvatarUrl" placeholder="头像链接"></div><div class="field-group"><label>昵称</label><input type="text" id="maskName"></div><div class="field-group"><label>账号</label><input type="text" id="maskAccount"></div><div class="field-group"><label>个性签名</label><input type="text" id="maskBio"></div></div><div class="button-row"><button id="saveMaskBtn">保存为新面具</button></div><div class="settings-section"><div class="settings-title">已保存的面具账户</div><div id="savedMasksList"></div></div><div class="button-row"><button id="resetToMainBtn" class="btn-warning">回到主账户</button></div></div></div>
+    
+    <div class="modal-overlay" id="contactProfileModal"><div class="modal-content"><h4 id="contactProfileName">联系人资料</h4><div class="profile-fields"><div class="field-group"><label>头像</label><input type="file" id="editContactAvatar" accept="image/*"></div><div class="field-group"><label>昵称</label><input type="text" id="editContactName"></div><div class="field-group"><label>账号</label><input type="text" id="editContactAccount"></div><div class="field-group"><label>个性签名</label><input type="text" id="editContactBio"></div><div class="field-group"><label>生日</label><input type="date" id="editContactBirth"></div><div class="field-group"><label>置顶</label><select id="editContactPinned"><option value="false">否</option><option value="true">是</option></select></div><div class="field-group"><label>免打扰</label><select id="editContactMuted"><option value="false">否</option><option value="true">是</option></select></div><div class="field-group"><label>黑名单</label><select id="editContactBlocked"><option value="false">否</option><option value="true">是</option></select></div></div><div class="button-group"><button id="saveContactBtn">保存</button><button id="deleteContactBtn" class="btn-danger">删除好友</button><button id="clearChatHistoryBtn">清空记录</button><button id="closeContactModalBtn">取消</button></div></div></div>
+    <div class="modal-overlay" id="editMessageModal"><div class="modal-content"><h4>编辑消息</h4><textarea id="editMessageText" rows="3"></textarea><div class="button-row"><button id="confirmEditMsgBtn">保存</button><button id="cancelEditMsgBtn">取消</button></div></div></div>
+    <div class="modal-overlay" id="addContactModal"><div class="modal-content"><h4>添加联系人</h4><div class="profile-fields"><div class="field-group"><label>头像</label><input type="file" id="newContactAvatar" accept="image/*"></div><div class="field-group"><label>头像链接</label><input type="text" id="newContactAvatarUrl" placeholder="图片链接"></div><div class="field-group"><label>昵称</label><input type="text" id="newContactName" placeholder="昵称"></div><div class="field-group"><label>账号</label><input type="text" id="newContactAccount" placeholder="账号"></div><div class="field-group"><label>个性签名</label><input type="text" id="newContactBio" placeholder="个性签名"></div><div class="field-group"><label>生日</label><input type="date" id="newContactBirth"></div></div><div class="button-row"><button id="confirmAddContactBtn">添加</button><button id="cancelAddContactModalBtn">取消</button></div></div></div>
+    <div class="modal-overlay" id="specialModal"><div class="modal-content"><h4 id="specialTitle">操作</h4><div id="specialContent"></div><div class="button-row"><button id="specialConfirm">确认</button><button id="specialCancel">取消</button></div></div></div>
+    <div class="edit-profile-modal" id="editProfileModal"><div class="modal-content"><h4>编辑资料</h4><div class="profile-fields"><div class="field-group"><label>头像</label><input type="file" id="editMyAvatar" accept="image/*"><input type="text" id="editMyAvatarUrl" placeholder="或输入头像链接" style="margin-top:8px;"></div><div class="field-group"><label>昵称</label><input type="text" id="editMyName"></div><div class="field-group"><label>个性签名</label><input type="text" id="editMyBio"></div></div><div class="button-row"><button id="confirmEditProfileBtn">保存</button><button id="cancelEditProfileBtn">取消</button></div></div></div>
+    <div class="modal-overlay" id="addFeedModal"><div class="modal-content"><h4>发布动态</h4><textarea id="feedContent" rows="4" placeholder="分享你的想法..."></textarea><div class="button-row"><button id="confirmFeedBtn">发布</button><button id="cancelFeedBtn">取消</button></div></div></div>
+    <div class="voice-call-modal" id="voiceCallModal"><div id="voiceTextArea" style="margin-bottom:12px; font-size:0.9rem;">麦克风准备就绪，点击开始语音</div><button id="startVoiceBtn" class="btn-info">开始语音</button><button id="closeVoiceBtn" class="btn" style="margin-top:8px;">取消</button></div>
+    <div class="worldbook-page" id="worldbookPage"><div class="worldbook-header"><button class="back-btn" id="worldbookBackBtn">←</button><h4>世界书</h4></div><div class="worldbook-content"><textarea id="worldbookText" rows="8"></textarea><button id="saveWorldbookBtn">保存</button></div></div>
+    <div class="myhome-page" id="myhomePage"><div class="myhome-header"><button class="back-btn" id="myhomeBackBtn">←</button><h4>我的主页</h4></div><div class="myhome-content" id="myhomeContentInner"><div class="profile-card"><div class="profile-header"><div class="profile-avatar-large" id="myhomeAvatarLarge"></div><div class="profile-info-large"><div class="profile-name-large" id="myhomeNameLarge"></div><div class="profile-account-large" id="myhomeAccountLarge"></div><div class="profile-bio-large" id="myhomeBioLarge"></div><button id="editMyProfileBtn" class="btn" style="margin-top:8px; padding:4px 12px; font-size:0.65rem;">编辑资料</button></div></div><div class="stat-row"><div class="stat-item"><div class="stat-number" id="feedsCount">0</div><div class="stat-label">动态</div></div><div class="stat-item"><div class="stat-number" id="contactsCount">0</div><div class="stat-label">好友</div></div><div class="stat-item"><div class="stat-number" id="balanceAmount">0</div><div class="stat-label">余额</div></div></div></div><div class="settings-section"><div class="settings-title">我的动态</div><button id="addFeedBtn" class="btn-info">发布动态</button><div id="myFeedsContainer" style="margin-top:12px;"></div></div></div></div>
+    <div class="multi-select-toolbar" id="multiSelectToolbar"><button id="deleteSelectedBtn">删除选中</button><button id="cancelMultiSelectBtn">取消</button></div>
+    <div class="message-menu" id="messageMenu"><button id="menuEdit">编辑</button><button id="menuDelete">删除</button><button id="menuQuote">引用</button><button id="menuRegenerate">重新生成</button><button id="menuMultiSelect">多选</button><button id="menuTranslate">翻译</button></div>
+</div>
+
+<script>
+    let contacts=[], currentUser={name:"",avatar:"",bio:"",account:"",feeds:[],balance:100,transactions:[],phone:"",isMain:true,savedMasks:[]}, mainUserBackup=null, currentContactId=null;
+    let apiConfigured=false,apiUrl="",apiKey="",apiModel="gpt-3.5-turbo",temperature=0.7,memoryCount=10,globalPersona="",themeMode="light",replyIntervalSec=3,maxReplyCount=1;
+    let worldbookContent="",isWaitingForReply=false;
+    let myBubbleStart="#f1f1f1",myBubbleEnd="#e0e0e0",otherBubbleStart="#111111",otherBubbleEnd="#333333",myFontColor="#111111",otherFontColor="#ffffff",bgColor="#ffffff",gradientStart="#ffffff",gradientEnd="#f0f0f0",bgImage="",homeBgImage="",customBubbleCss="";
+    let globalRoundAvatar=false,showOtherAvatar=true,showMyAvatar=true;
+    let selectedMessages=new Set(),isMultiSelectMode=false;
+    let currentEditingMessage=null,quotedMessage=null;
+    let actionEnabled=false,defaultAction="轻轻点头";
+    let myTimezone=8,otherTimezone=8;
+    let products=[{id:1,name:"经典T恤",price:99,desc:"舒适棉质",img:""},{id:2,name:"运动鞋",price:299,desc:"轻便透气",img:""},{id:3,name:"双肩包",price:159,desc:"大容量",img:""}];
+    let cart=[],orders=[];
+    let csMessages=[{text:"您好，我是客服小助手，有什么可以帮您？",isMe:false}];
+    let autoTranslate=false,targetLang="zh-CN";
+    let autoActiveMsg=false,activeMsgInterval=10,diaryInterval=30;
+    let activeMsgTimer=null,diaryTimer=null;
+    let recognition=null;
+    let hasUserSentFirstMessage=false;
+    let friendRequests=[];
+    let feedComments={}; let feedLikes={};
+    let globalLanguage="zh-CN";
+    let inputPlaceholderText="输入消息...";
+    let isApiCalling=false;
+    
+    const langTexts = {
+        'zh-CN': { diary: '日记', transfer: '转账', redpacket: '红包', letter: '送信', contactCard: '推荐名片', shareOrder: '分享购买记录', voiceCall: '语音通话', save: '保存', cancel: '取消', editProfile: '编辑资料', addFeed: '发布动态', addContact: '添加', settings: '设置', pay: 'Pay', shop: '商店', mask: '面具', contacts: '联系人', like: '赞', comment: '评论', send: '发送', confirm: '确认' },
+        'zh-TW': { diary: '日記', transfer: '轉帳', redpacket: '紅包', letter: '送信', contactCard: '推薦名片', shareOrder: '分享購買記錄', voiceCall: '語音通話', save: '儲存', cancel: '取消', editProfile: '編輯資料', addFeed: '發佈動態', addContact: '添加', settings: '設定', pay: 'Pay', shop: '商店', mask: '面具', contacts: '聯絡人', like: '讚', comment: '評論', send: '傳送', confirm: '確認' },
+        'en': { diary: 'Diary', transfer: 'Transfer', redpacket: 'Red Packet', letter: 'Letter', contactCard: 'Recommend Card', shareOrder: 'Share Order', voiceCall: 'Voice Call', save: 'Save', cancel: 'Cancel', editProfile: 'Edit Profile', addFeed: 'Post', addContact: 'Add', settings: 'Settings', pay: 'Pay', shop: 'Shop', mask: 'Mask', contacts: 'Contacts', like: 'Like', comment: 'Comment', send: 'Send', confirm: 'Confirm' },
+        'ja': { diary: '日記', transfer: '送金', redpacket: '紅包', letter: '手紙', contactCard: '名刺推薦', shareOrder: '注文共有', voiceCall: '音声通話', save: '保存', cancel: 'キャンセル', editProfile: 'プロフィール編集', addFeed: '投稿', addContact: '追加', settings: '設定', pay: 'Pay', shop: '店', mask: 'マスク', contacts: '連絡先', like: 'いいね', comment: 'コメント', send: '送信', confirm: '確認' },
+        'ko': { diary: '일기', transfer: '송금', redpacket: '홍바오', letter: '편지', contactCard: '명함 추천', shareOrder: '주문 공유', voiceCall: '음성 통화', save: '저장', cancel: '취소', editProfile: '프로필 수정', addFeed: '게시물', addContact: '추가', settings: '설정', pay: 'Pay', shop: '상점', mask: '마스크', contacts: '연락처', like: '좋아요', comment: '댓글', send: '보내기', confirm: '확인' }
+    };
+    
+    function t(key) { return (langTexts[globalLanguage] && langTexts[globalLanguage][key]) || langTexts['zh-CN'][key] || key; }
+    
+    function escapeHtml(s){if(!s)return '';return s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));}
+    function getTime(){const d=new Date();let offset=d.getTimezoneOffset()/60;let localHour=(d.getHours()+myTimezone+offset+24)%24;return `${localHour.toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;}
+    function getOtherTime(){const d=new Date();let offset=d.getTimezoneOffset()/60;let localHour=(d.getHours()+otherTimezone+offset+24)%24;return `${localHour.toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;}
+    function getFullDateTime(){return new Date().toISOString();}
+    function showNotification(title,body){if(Notification.permission==="granted"){new Notification(title,{body:body});}else if(Notification.permission!=="denied"){Notification.requestPermission();}alert(title+": "+body);}
+    async function translateText(text,lang){if(!apiConfigured||!autoTranslate)return text;try{let res=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model:"gpt-3.5-turbo",messages:[{role:"system",content:`Translate to ${lang}:`},{role:"user",content:text}],temperature:0.3,max_tokens:200})});if(res.ok){let data=await res.json();return data.choices[0].message.content;}return text;}catch(e){return text;}}
+    
+    function applyHomeBackground(){
+        let container=document.getElementById('myhomeContentInner');
+        if(container){
+            if(homeBgImage){container.style.backgroundImage=`url(${homeBgImage})`;container.style.backgroundSize='cover';container.style.backgroundPosition='center';}
+            else{container.style.backgroundImage='';container.style.backgroundColor='transparent';}
+        }
+    }
+    
+    function saveData(){
+        localStorage.setItem('chat_contacts',JSON.stringify(contacts));
+        localStorage.setItem('chat_user',JSON.stringify(currentUser));
+        localStorage.setItem('main_user_backup',JSON.stringify(mainUserBackup));
+        localStorage.setItem('worldbook_content',worldbookContent);
+        localStorage.setItem('myBubbleStart',myBubbleStart);localStorage.setItem('myBubbleEnd',myBubbleEnd);
+        localStorage.setItem('otherBubbleStart',otherBubbleStart);localStorage.setItem('otherBubbleEnd',otherBubbleEnd);
+        localStorage.setItem('myFontColor',myFontColor);localStorage.setItem('otherFontColor',otherFontColor);
+        localStorage.setItem('bgColor',bgColor);localStorage.setItem('gradientStart',gradientStart);localStorage.setItem('gradientEnd',gradientEnd);
+        localStorage.setItem('bgImage',bgImage);localStorage.setItem('homeBgImage',homeBgImage);localStorage.setItem('customBubbleCss',customBubbleCss);
+        localStorage.setItem('globalPersona',globalPersona);localStorage.setItem('themeMode',themeMode);
+        localStorage.setItem('temperature',temperature);localStorage.setItem('memoryCount',memoryCount);
+        localStorage.setItem('api_url',apiUrl);localStorage.setItem('api_key',apiKey);localStorage.setItem('api_model',apiModel);
+        localStorage.setItem('replyIntervalSec',replyIntervalSec);localStorage.setItem('maxReplyCount',maxReplyCount);
+        localStorage.setItem('globalRoundAvatar',globalRoundAvatar);localStorage.setItem('showOtherAvatar',showOtherAvatar);localStorage.setItem('showMyAvatar',showMyAvatar);
+        localStorage.setItem('actionEnabled',actionEnabled);localStorage.setItem('defaultAction',defaultAction);
+        localStorage.setItem('myTimezone',myTimezone);localStorage.setItem('otherTimezone',otherTimezone);
+        localStorage.setItem('products',JSON.stringify(products));localStorage.setItem('cart',JSON.stringify(cart));localStorage.setItem('orders',JSON.stringify(orders));
+        localStorage.setItem('autoTranslate',autoTranslate);localStorage.setItem('targetLang',targetLang);
+        localStorage.setItem('autoActiveMsg',autoActiveMsg);localStorage.setItem('activeMsgInterval',activeMsgInterval);
+        localStorage.setItem('diaryInterval',diaryInterval);
+        localStorage.setItem('friendRequests',JSON.stringify(friendRequests));
+        localStorage.setItem('feedComments',JSON.stringify(feedComments));
+        localStorage.setItem('feedLikes',JSON.stringify(feedLikes));
+        localStorage.setItem('globalLanguage',globalLanguage);
+        localStorage.setItem('inputPlaceholderText',inputPlaceholderText);
+    }
+    
+    function loadData(){
+        let storedC=localStorage.getItem('chat_contacts');if(storedC)contacts=JSON.parse(storedC);
+        let storedU=localStorage.getItem('chat_user');if(storedU){currentUser=JSON.parse(storedU);if(!currentUser.balance)currentUser.balance=100;if(!currentUser.transactions)currentUser.transactions=[];if(!currentUser.savedMasks)currentUser.savedMasks=[];}
+        let storedMain=localStorage.getItem('main_user_backup');if(storedMain)mainUserBackup=JSON.parse(storedMain);
+        worldbookContent=localStorage.getItem('worldbook_content')||"";
+        myBubbleStart=localStorage.getItem('myBubbleStart')||"#f1f1f1";myBubbleEnd=localStorage.getItem('myBubbleEnd')||"#e0e0e0";
+        otherBubbleStart=localStorage.getItem('otherBubbleStart')||"#111111";otherBubbleEnd=localStorage.getItem('otherBubbleEnd')||"#333333";
+        myFontColor=localStorage.getItem('myFontColor')||"#111111";otherFontColor=localStorage.getItem('otherFontColor')||"#ffffff";
+        bgColor=localStorage.getItem('bgColor')||"#ffffff";gradientStart=localStorage.getItem('gradientStart')||"#ffffff";gradientEnd=localStorage.getItem('gradientEnd')||"#f0f0f0";
+        bgImage=localStorage.getItem('bgImage')||"";homeBgImage=localStorage.getItem('homeBgImage')||"";customBubbleCss=localStorage.getItem('customBubbleCss')||"";
+        globalPersona=localStorage.getItem('globalPersona')||"";themeMode=localStorage.getItem('themeMode')||"light";
+        temperature=parseFloat(localStorage.getItem('temperature')||"0.7");memoryCount=parseInt(localStorage.getItem('memoryCount')||"10");
+        apiUrl=localStorage.getItem('api_url')||"";apiKey=localStorage.getItem('api_key')||"";apiModel=localStorage.getItem('api_model')||"gpt-3.5-turbo";
+        replyIntervalSec=parseInt(localStorage.getItem('replyIntervalSec')||"3");maxReplyCount=parseInt(localStorage.getItem('maxReplyCount')||"1");
+        globalRoundAvatar=localStorage.getItem('globalRoundAvatar')==='true';showOtherAvatar=localStorage.getItem('showOtherAvatar')!=='false';showMyAvatar=localStorage.getItem('showMyAvatar')!=='false';
+        actionEnabled=localStorage.getItem('actionEnabled')==='true';defaultAction=localStorage.getItem('defaultAction')||"轻轻点头";
+        myTimezone=parseInt(localStorage.getItem('myTimezone')||"8");otherTimezone=parseInt(localStorage.getItem('otherTimezone')||"8");
+        products=JSON.parse(localStorage.getItem('products')||'[{"id":1,"name":"经典T恤","price":99,"desc":"舒适棉质","img":""},{"id":2,"name":"运动鞋","price":299,"desc":"轻便透气","img":""},{"id":3,"name":"双肩包","price":159,"desc":"大容量","img":""}]');
+        cart=JSON.parse(localStorage.getItem('cart')||'[]');orders=JSON.parse(localStorage.getItem('orders')||'[]');
+        autoTranslate=localStorage.getItem('autoTranslate')==='true';targetLang=localStorage.getItem('targetLang')||"zh-CN";
+        autoActiveMsg=localStorage.getItem('autoActiveMsg')==='true';activeMsgInterval=parseInt(localStorage.getItem('activeMsgInterval')||"10");
+        diaryInterval=parseInt(localStorage.getItem('diaryInterval')||"30");
+        friendRequests=JSON.parse(localStorage.getItem('friendRequests')||'[]');
+        feedComments=JSON.parse(localStorage.getItem('feedComments')||'{}');
+        feedLikes=JSON.parse(localStorage.getItem('feedLikes')||'{}');
+        globalLanguage=localStorage.getItem('globalLanguage')||"zh-CN";
+        inputPlaceholderText=localStorage.getItem('inputPlaceholderText')||"输入消息...";
+        apiConfigured=!!(apiUrl&&apiKey);
+        applyTheme();applyAllStyles();
+        document.getElementById('myBubbleStart').value=myBubbleStart;document.getElementById('myBubbleEnd').value=myBubbleEnd;
+        document.getElementById('otherBubbleStart').value=otherBubbleStart;document.getElementById('otherBubbleEnd').value=otherBubbleEnd;
+        document.getElementById('myFontColor').value=myFontColor;document.getElementById('otherFontColor').value=otherFontColor;
+        document.getElementById('bgColor').value=bgColor;document.getElementById('gradientStart').value=gradientStart;document.getElementById('gradientEnd').value=gradientEnd;
+        document.getElementById('bubbleCss').value=customBubbleCss;document.getElementById('globalPersona').value=globalPersona;
+        document.getElementById('themeMode').value=themeMode;document.getElementById('temperature').value=temperature;document.getElementById('temperatureValue').innerText=temperature;
+        document.getElementById('memoryCount').value=memoryCount;document.getElementById('apiUrl').value=apiUrl;document.getElementById('apiKey').value=apiKey;
+        document.getElementById('apiModel').value=apiModel;document.getElementById('replyIntervalSec').value=replyIntervalSec;
+        document.getElementById('maxReplyCount').value=maxReplyCount;document.getElementById('globalRoundAvatar').value=globalRoundAvatar?'true':'false';
+        document.getElementById('showOtherAvatar').value=showOtherAvatar?'true':'false';document.getElementById('showMyAvatar').value=showMyAvatar?'true':'false';
+        document.getElementById('actionToggle').value=actionEnabled?'true':'false';document.getElementById('defaultAction').value=defaultAction;
+        document.getElementById('myTimezone').value=myTimezone;document.getElementById('otherTimezone').value=otherTimezone;
+        document.getElementById('autoTranslateToggle').value=autoTranslate?'true':'false';document.getElementById('targetLang').value=targetLang;
+        document.getElementById('autoActiveMsg').value=autoActiveMsg?'true':'false';document.getElementById('activeMsgInterval').value=activeMsgInterval;
+        document.getElementById('diaryInterval').value=diaryInterval;
+        document.getElementById('globalLanguage').value=globalLanguage;
+        document.getElementById('inputPlaceholder').value=inputPlaceholderText;
+        document.getElementById('messageInput').placeholder=inputPlaceholderText;
+        updatePreviews();updateWalletUI();applyHomeBackground();
+        if(currentUser.name){document.getElementById('entryView').style.display='none';document.getElementById('chatListView').style.display='block';renderChatList();updateMyHome();startActiveMessageTimer();startDiaryTimer();}
+        applyAvatarStyles();
+    }
+    
+    function applyAvatarStyles(){
+        let isRound=globalRoundAvatar;
+        document.documentElement.style.setProperty('--avatar-radius',isRound?'50%':'0px');
+        let showOther=showOtherAvatar;
+        let showMy=showMyAvatar;
+        document.documentElement.style.setProperty('--avatar-display',(showOther||showMy)?'flex':'none');
+        if(currentContactId)renderMessages(currentContactId,true);
+        renderChatList(); updateMyHome();
+    }
+    function applyTheme(){document.body.setAttribute('data-theme',themeMode);
+        let lang=globalLanguage;
+        document.documentElement.style.setProperty('--global-font-family',lang==='zh-CN'||lang==='zh-TW'?"-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei'":"-apple-system, BlinkMacSystemFont, 'Segoe UI'");
+    }
+    function applyAllStyles(){
+        document.documentElement.style.setProperty('--bubble-user-start',myBubbleStart);document.documentElement.style.setProperty('--bubble-user-end',myBubbleEnd);
+        document.documentElement.style.setProperty('--bubble-ai-start',otherBubbleStart);document.documentElement.style.setProperty('--bubble-ai-end',otherBubbleEnd);
+        document.documentElement.style.setProperty('--user-font',myFontColor);document.documentElement.style.setProperty('--ai-font',otherFontColor);
+        if(customBubbleCss){let style=document.getElementById('customBubbleStyle');if(!style){style=document.createElement('style');style.id='customBubbleStyle';document.head.appendChild(style);}style.textContent=`.bubble { ${customBubbleCss} }`;}else{let old=document.getElementById('customBubbleStyle');if(old)old.remove();}
+        let area=document.getElementById('messagesArea');if(area){if(bgImage){area.style.backgroundImage=`url(${bgImage})`;area.style.backgroundSize='cover';area.style.backgroundColor='transparent';}else if(gradientStart&&gradientEnd&&gradientStart!==gradientEnd){area.style.background=`linear-gradient(135deg, ${gradientStart}, ${gradientEnd})`;}else{area.style.backgroundColor=bgColor;area.style.backgroundImage='';}}
+        if(currentContactId)renderMessages(currentContactId,true);
+        applyAvatarStyles();
+    }
+    function updatePreviews(){document.getElementById('myBubblePreview').style.background=`linear-gradient(135deg, ${myBubbleStart}, ${myBubbleEnd})`;document.getElementById('otherBubblePreview').style.background=`linear-gradient(135deg, ${otherBubbleStart}, ${otherBubbleEnd})`;document.getElementById('myFontPreview').style.backgroundColor=myFontColor;document.getElementById('otherFontPreview').style.backgroundColor=otherFontColor;document.getElementById('bgPreview').style.backgroundColor=bgColor;document.getElementById('bubblePreview').style.background=`linear-gradient(135deg, ${myBubbleStart}, ${myBubbleEnd})`;document.getElementById('bubblePreview').style.color=myFontColor;}
+    function updateWalletUI(){document.getElementById('walletBalance').innerText=currentUser.balance.toFixed(2);let container=document.getElementById('transactionsList');if(container){if(!currentUser.transactions||currentUser.transactions.length===0){container.innerHTML='<div class="empty-state">暂无交易记录</div>';}else{container.innerHTML=currentUser.transactions.slice().reverse().map(t=>`<div class="feed-item"><div>${t.type}: ${t.amount>0?'+':''}${t.amount}元</div><div class="feed-time">${t.time}</div></div>`).join('');}}}
+    function addTransaction(type,amount){if(!currentUser.transactions)currentUser.transactions=[];currentUser.transactions.push({type,amount,time:getTime(),timestamp:getFullDateTime()});saveData();updateWalletUI();}
+    function updateMyHome(){
+        document.getElementById('myhomeNameLarge').innerText=currentUser.name||'未设置';
+        document.getElementById('myhomeAccountLarge').innerText=currentUser.account||'@user';
+        document.getElementById('myhomeBioLarge').innerText=currentUser.bio||'暂无签名';
+        if(currentUser.avatar)document.getElementById('myhomeAvatarLarge').style.backgroundImage=`url(${currentUser.avatar})`;
+        document.getElementById('feedsCount').innerText=currentUser.feeds?.length||0;
+        document.getElementById('contactsCount').innerText=contacts.length;
+        document.getElementById('balanceAmount').innerText=currentUser.balance;
+        renderMyFeeds();
+    }
+    function renderMyFeeds(){
+        let container=document.getElementById('myFeedsContainer');
+        if(!container)return;
+        let feeds=currentUser.feeds||[];
+        if(feeds.length===0){container.innerHTML='<div class="empty-state">暂无动态</div>';return;}
+        container.innerHTML=feeds.slice().reverse().map((feed,idx)=>{
+            let feedId=feed.timestamp+idx;
+            let likesData=feedLikes[feedId]||{likes:[],count:0};
+            let comments=feedComments[feedId]||[];
+            return `<div class="feed-item" data-feed-id="${feedId}">
+                <div class="feed-header"><div class="feed-avatar" style="${currentUser.avatar?`background-image:url(${currentUser.avatar})`:''}"></div><div class="feed-author">${escapeHtml(currentUser.name)}</div><div class="feed-time">${feed.time}</div></div>
+                <div class="feed-text">${escapeHtml(feed.text)}</div>
+                <div class="feed-actions"><button class="like-feed-btn" data-id="${feedId}">${t('like')} ${likesData.count||0}</button><button class="comment-feed-btn" data-id="${feedId}">${t('comment')} ${comments.length}</button></div>
+                <div class="comment-section" id="feed-comments-${feedId}" style="display:none;">${comments.map(c=>`<div class="comment-item"><strong>${escapeHtml(c.author)}</strong>: ${escapeHtml(c.text)} <span class="feed-time">${c.time}</span></div>`).join('')}</div>
+                <div class="reply-form" style="display:none; margin-top:8px;"><input type="text" id="comment-input-${feedId}" placeholder="写评论..."><button class="submit-comment-btn" data-id="${feedId}">${t('send')}</button></div>
+            </div>`;
+        }).join('');
+        document.querySelectorAll('.like-feed-btn').forEach(btn=>btn.addEventListener('click',(e)=>{let id=btn.dataset.id;if(!feedLikes[id])feedLikes[id]={likes:[],count:0};feedLikes[id].count++;saveData();renderMyFeeds();}));
+        document.querySelectorAll('.comment-feed-btn').forEach(btn=>btn.addEventListener('click',(e)=>{let id=btn.dataset.id;let commentDiv=document.getElementById(`feed-comments-${id}`);let replyForm=btn.closest('.feed-item').querySelector('.reply-form');if(commentDiv.style.display==='none'){commentDiv.style.display='block';replyForm.style.display='flex';}else{commentDiv.style.display='none';replyForm.style.display='none';}}));
+        document.querySelectorAll('.submit-comment-btn').forEach(btn=>btn.addEventListener('click',(e)=>{let id=btn.dataset.id;let input=document.getElementById(`comment-input-${id}`);let text=input.value.trim();if(text){if(!feedComments[id])feedComments[id]=[];feedComments[id].push({author:currentUser.name,text:text,time:getTime()});saveData();renderMyFeeds();}}));
+    }
+    function editMyProfile(){document.getElementById('editMyName').value=currentUser.name||'';document.getElementById('editMyBio').value=currentUser.bio||'';document.getElementById('editMyAvatar').value='';document.getElementById('editMyAvatarUrl').value='';document.getElementById('editProfileModal').style.display='flex';}
+    function saveMyProfile(){let newName=document.getElementById('editMyName').value.trim();if(newName)currentUser.name=newName;currentUser.bio=document.getElementById('editMyBio').value.trim();let url=document.getElementById('editMyAvatarUrl').value.trim();let file=document.getElementById('editMyAvatar').files[0];let finish=()=>{saveData();updateMyHome();renderChatList();document.getElementById('editProfileModal').style.display='none';alert('资料保存成功');};if(url){currentUser.avatar=url;finish();}else if(file){let reader=new FileReader();reader.onload=e=>{currentUser.avatar=e.target.result;finish();};reader.readAsDataURL(file);}else{finish();}}
+    function addFeed(){let text=document.getElementById('feedContent').value.trim();if(!text){alert('请输入动态内容');return;}currentUser.feeds=currentUser.feeds||[];currentUser.feeds.push({text:text,time:getTime(),timestamp:getFullDateTime()});saveData();updateMyHome();document.getElementById('addFeedModal').style.display='none';document.getElementById('feedContent').value='';alert('动态发布成功');}
+    
+    function renderChatList(){
+        let container=document.getElementById('chatListContainer');if(!container)return;
+        if(contacts.length===0){container.innerHTML='<div class="empty-state">暂无联系人，点击添加按钮</div>';return;}
+        let sorted=[...contacts].sort((a,b)=>{if(a.pinned&&!b.pinned)return-1;if(!a.pinned&&b.pinned)return1;return(b.lastTimestamp||'').localeCompare(a.lastTimestamp||'');});
+        container.innerHTML='';
+        sorted.forEach(c=>{
+            let div=document.createElement('div');div.className=`chat-item ${c.pinned?'pinned':''} ${c.muted?'muted':''} ${c.isBlocked?'blocked':''}`;
+            let av=document.createElement('div');av.className='chat-avatar';if(c.avatar)av.style.backgroundImage=`url(${c.avatar})`;
+            let info=document.createElement('div');info.className='chat-info';
+            let nameSpan=document.createElement('div');nameSpan.className='chat-name';
+            let badges='';if(c.pinned)badges+='<span class="pin-badge">置顶</span>';if(c.muted)badges+='<span class="mute-badge">免打扰</span>';if(c.isBlocked)badges+='<span class="block-badge">已拉黑</span>';
+            nameSpan.innerHTML=`${escapeHtml(c.name)} ${badges}`;
+            info.appendChild(nameSpan);
+            let lastSpan=document.createElement('div');lastSpan.className='chat-last';lastSpan.innerText=c.isBlocked?'已拉黑':(c.lastMsg||'新对话');
+            info.appendChild(lastSpan);div.appendChild(av);div.appendChild(info);
+            div.addEventListener('click',()=>{if(c.isBlocked){alert('你已拉黑对方');return;}openChat(c.id);});
+            container.appendChild(div);
+        });
+    }
+    
+    async function renderMessages(contactId,preserveScroll=false){
+        let contact=contacts.find(c=>c.id===contactId);if(!contact)return;
+        let area=document.getElementById('messagesArea');let oldTop=area.scrollTop,oldHeight=area.scrollHeight;
+        area.innerHTML='';let msgs=contact.messages||[];
+        for(let idx=0;idx<msgs.length;idx++){
+            let msg=msgs[idx];
+            let wrapper=document.createElement('div');wrapper.className=`message-wrapper ${msg.isMe?'message-ai-wrapper':'message-you-wrapper'}`;
+            if(isMultiSelectMode&&selectedMessages.has(idx))wrapper.classList.add('selected');
+            let avatar=document.createElement('div');avatar.className='message-avatar';
+            if(msg.isMe){if(showMyAvatar&&currentUser.avatar)avatar.style.backgroundImage=`url(${currentUser.avatar})`;}else{if(showOtherAvatar&&contact.avatar)avatar.style.backgroundImage=`url(${contact.avatar})`;}
+            if((msg.isMe&&!showMyAvatar)||(!msg.isMe&&!showOtherAvatar))avatar.style.display='none';
+            let contentDiv=document.createElement('div');contentDiv.className='message-content';
+            if(msg.quotedMessage){let quoteDiv=document.createElement('div');quoteDiv.className='quote-message';quoteDiv.innerText=`"${escapeHtml(msg.quotedMessage.substring(0,50))}"`;contentDiv.appendChild(quoteDiv);}
+            let bubble=document.createElement('div');bubble.className='bubble';
+            if(msg.type==='transfer')bubble.innerHTML=`<div class="beautiful-card"><div class="card-avatar" style="background-image:url(${currentUser.avatar||''})"></div><div class="card-info"><div class="card-name">${escapeHtml(currentUser.name)}</div><div class="card-amount">${msg.amount}元</div><div>${msg.note||t('transfer')}</div></div></div>`;
+            else if(msg.type==='redpacket')bubble.innerHTML=`<div class="beautiful-card"><div class="card-avatar" style="background-image:url(${currentUser.avatar||''})"></div><div class="card-info"><div class="card-name">${escapeHtml(currentUser.name)}的${t('redpacket')}</div><div class="card-amount">${msg.amount}元</div></div></div>`;
+            else if(msg.type==='letter')bubble.innerHTML=`<div class="beautiful-card"><div class="card-info"><div>${t('letter')}</div><div>${msg.content}</div></div></div>`;
+            else if(msg.type==='contactCard')bubble.innerHTML=`<div class="beautiful-card"><div class="card-avatar" style="background-image:url(${msg.contactAvatar||''})"></div><div class="card-info"><div class="card-name">${escapeHtml(msg.contactName)}</div><div>${escapeHtml(msg.contactAccount)}</div></div></div>`;
+            else if(msg.type==='shareOrder')bubble.innerHTML=`<div class="beautiful-card"><div>${t('shareOrder')}</div><div>${msg.orderName} - ${msg.orderPrice}元</div><div>${msg.orderTime}</div></div>`;
+            else if(msg.type==='diary')bubble.innerHTML=`<div class="beautiful-card"><div>${t('diary')}</div><div>${msg.content}</div><div class="message-time">${msg.time}</div></div>`;
+            else{
+                let displayText=msg.text;
+                if(autoTranslate && !msg.isMe && apiConfigured && targetLang!=='zh-CN'){
+                    let translated=await translateText(msg.text,targetLang);
+                    if(translated!==msg.text)displayText=translated;
+                }
+                bubble.innerText=displayText;
+            }
+            contentDiv.appendChild(bubble);
+            if(actionEnabled && msg.action && actionEnabled){let actionDiv=document.createElement('div');actionDiv.className='action-text';actionDiv.innerText=msg.action;contentDiv.appendChild(actionDiv);}
+            let timeSpan=document.createElement('div');timeSpan.className='message-time';timeSpan.innerText=msg.time;contentDiv.appendChild(timeSpan);
+            if(msg.isMe&&msg.read===true){let readSpan=document.createElement('span');readSpan.className='read-status';readSpan.innerText='已读';contentDiv.appendChild(readSpan);}
+            wrapper.appendChild(avatar);wrapper.appendChild(contentDiv);
+            wrapper.addEventListener('click',(e)=>{if(!isMultiSelectMode){showMessageMenu(e.clientX,e.clientY,msg,idx,contactId);}});
+            wrapper.addEventListener('contextmenu',(e)=>{e.preventDefault();showMessageMenu(e.clientX,e.clientY,msg,idx,contactId);});
+            area.appendChild(wrapper);
+        }
+        if(isWaitingForReply&&contactId===currentContactId){let typing=document.createElement('div');typing.className='typing-indicator';typing.innerText='对方正在输入...';area.appendChild(typing);}
+        if(preserveScroll&&oldHeight>area.scrollHeight)area.scrollTop=oldTop-(oldHeight-area.scrollHeight);else area.scrollTop=area.scrollHeight;
+    }
+    function markAsRead(contact){if(contact.messages){contact.messages.forEach(msg=>{if(!msg.isMe&&!msg.read){msg.read=true;}});saveData();renderMessages(currentContactId,true);}}
+    function openChat(id){let contact=contacts.find(c=>c.id===id);if(!contact||contact.isBlocked)return;currentContactId=id;document.getElementById('chatHeaderName').innerText=contact.name;document.getElementById('entryView').style.display='none';document.getElementById('chatListView').style.display='none';document.getElementById('singleChatView').style.display='flex';renderMessages(id);setTimeout(()=>markAsRead(contact),500);}
+    
+    function showMessageMenu(x,y,msg,idx,contactId){
+        let menu=document.getElementById('messageMenu');
+        document.getElementById('menuEdit').style.display='block';
+        document.getElementById('menuRegenerate').style.display=msg.isMe?'none':'block';
+        document.getElementById('menuDelete').style.display='block';
+        document.getElementById('menuQuote').style.display='block';
+        document.getElementById('menuMultiSelect').style.display='block';
+        document.getElementById('menuTranslate').style.display='block';
+        menu.style.left=Math.min(x,window.innerWidth-160)+'px';
+        menu.style.top=y+'px';
+        menu.style.display='flex';
+        let menuData={msg,idx,contactId};
+        document.getElementById('menuEdit').onclick=()=>{menu.style.display='none';editMessage(menuData);};
+        document.getElementById('menuDelete').onclick=()=>{menu.style.display='none';deleteMessage(menuData);};
+        document.getElementById('menuQuote').onclick=()=>{menu.style.display='none';quoteMessage(menuData);};
+        document.getElementById('menuRegenerate').onclick=()=>{menu.style.display='none';regenerateMessage(menuData);};
+        document.getElementById('menuMultiSelect').onclick=()=>{menu.style.display='none';enableMultiSelectMode();};
+        document.getElementById('menuTranslate').onclick=async()=>{menu.style.display='none';let translated=await translateText(msg.text,targetLang);alert(`翻译结果:\n${translated}`);};
+        setTimeout(()=>{let closeMenu=(e)=>{if(!menu.contains(e.target)){menu.style.display='none';document.removeEventListener('click',closeMenu);}};setTimeout(()=>document.addEventListener('click',closeMenu),10);},10);
+    }
+    function editMessage({msg,idx,contactId}){let modal=document.getElementById('editMessageModal');document.getElementById('editMessageText').value=msg.text;currentEditingMessage={msg,idx,contactId};modal.style.display='flex';}
+    function deleteMessage({idx,contactId}){if(confirm('确定要删除这条消息吗？')){let contact=contacts.find(c=>c.id===contactId);if(contact&&contact.messages[idx]){contact.messages.splice(idx,1);if(contact.messages.length>0)contact.lastMsg=contact.messages[contact.messages.length-1].text;else contact.lastMsg='暂无消息';saveData();renderMessages(contactId);}}}
+    function quoteMessage({msg}){quotedMessage=msg.text;let input=document.getElementById('messageInput');input.placeholder=`回复: "${msg.text.substring(0,30)}..."`;input.focus();setTimeout(()=>{input.placeholder=inputPlaceholderText;},3000);}
+    async function regenerateMessage({msg,idx,contactId}){let contact=contacts.find(c=>c.id===contactId);if(!contact)return;let userMessage=null;for(let i=idx-1;i>=0;i--){if(contact.messages[i].isMe){userMessage=contact.messages[i];break;}}if(!userMessage){alert('无法重新生成，未找到对应的用户消息');return;}contact.messages.splice(idx,1);saveData();renderMessages(contactId);await callApiAndRespond(contact,userMessage.text);}
+    function enableMultiSelectMode(){isMultiSelectMode=true;selectedMessages.clear();document.getElementById('multiSelectToolbar').style.display='flex';renderMessages(currentContactId,true);}
+    function disableMultiSelectMode(){isMultiSelectMode=false;selectedMessages.clear();document.getElementById('multiSelectToolbar').style.display='none';renderMessages(currentContactId,true);}
+    
+    async function callApiAndRespond(contact,userText){
+        if(!apiConfigured){alert('请先在设置中配置API');return;}
+        if(contact.muted)return;
+        if(isApiCalling) return;
+        isApiCalling=true;
+        isWaitingForReply=true;
+        renderMessages(currentContactId,true);
+        await new Promise(r=>setTimeout(r,replyIntervalSec*1000));
+        let history=[];
+        let msgs=contact.messages||[];
+        let startIdx=Math.max(0,msgs.length-memoryCount*2);
+        for(let i=startIdx;i<msgs.length;i++){let m=msgs[i];if(m.isMe)history.push({role:"user",content:m.text});else if(!m.type)history.push({role:"assistant",content:m.text});}
+        let system=(globalPersona||contact.persona||"你是一个友好的AI助手。你有一个女朋友。")+"请用简洁自然的语言直接回复，禁止说'收到'、'好的'等无意义词汇。";
+        try{
+            let res=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model:apiModel,messages:[{role:"system",content:system},...history,{role:"user",content:userText}],temperature:temperature,max_tokens:500})});
+            if(!res.ok){isWaitingForReply=false;renderMessages(currentContactId,true);isApiCalling=false;return;}
+            let data=await res.json();
+            let reply=data.choices?.[0]?.message?.content;
+            if(!reply||reply.trim()===""){isWaitingForReply=false;renderMessages(currentContactId,true);isApiCalling=false;return;}
+            let finalText=reply.trim();
+            let aiAction=actionEnabled?defaultAction:null;
+            let aiMsg={text:finalText,isMe:false,time:getOtherTime(),timestamp:getFullDateTime(),id:`msg_${Date.now()}`};
+            if(aiAction)aiMsg.action=aiAction;
+            isWaitingForReply=false;
+            renderMessages(currentContactId,true);
+            contact.messages.push(aiMsg);
+            contact.lastMsg=finalText;
+            contact.lastTimestamp=getFullDateTime();
+            saveData();
+            renderMessages(currentContactId,true);
+            showNotification(contact.name, finalText);
+        } catch(e){console.error('API Error:',e);isWaitingForReply=false;renderMessages(currentContactId,true);}
+        finally{isApiCalling=false;}
+    }
+    
+    async function sendMessage(){
+        let input=document.getElementById('messageInput');let text=input.value.trim();if(!text)return;
+        if(!apiConfigured){alert('请先在设置中配置API');return;}
+        let contact=contacts.find(c=>c.id===currentContactId);if(!contact)return;
+        let userAction=actionEnabled?defaultAction:null;
+        let userMsg={text:text,isMe:true,time:getTime(),timestamp:getFullDateTime(),id:`msg_${Date.now()}`,read:true};
+        if(userAction)userMsg.action=userAction;
+        if(quotedMessage){userMsg.quotedMessage=quotedMessage;quotedMessage=null;}
+        contact.messages.push(userMsg);contact.lastMsg=text;contact.lastTimestamp=getFullDateTime();
+        saveData();renderMessages(currentContactId);input.value='';
+        hasUserSentFirstMessage=true;
+        await callApiAndRespond(contact,text);
+    }
+    
+    async function sendActiveMessage(){
+        if(!currentContactId||!autoActiveMsg||!hasUserSentFirstMessage)return;
+        if(isApiCalling)return;
+        let contact=contacts.find(c=>c.id===currentContactId);
+        if(!contact||contact.muted||contact.isBlocked)return;
+        let topics=["最近怎么样？","在忙什么呢？","今天天气不错","有什么新鲜事吗？","想和你聊聊天"];
+        let randomTopic=topics[Math.floor(Math.random()*topics.length)];
+        await callApiAndRespond(contact,randomTopic);
+    }
+    
+    async function generateDiary(){
+        if(!currentContactId){alert('请先进入聊天');return;}
+        let contact=contacts.find(c=>c.id===currentContactId);
+        if(!contact||contact.muted||contact.isBlocked)return;
+        if(!apiConfigured){alert('请先配置API');return;}
+        if(isApiCalling) return;
+        isApiCalling=true;
+        let history=contact.messages||[];
+        let context=history.slice(-20).map(m=>`${m.isMe?'我':contact.name}: ${m.text}`).join('\n');
+        try{
+            let res=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model:apiModel,messages:[{role:"system",content:"你是一个日记生成器，根据对话内容生成一篇简短的日记（50字以内），第一人称，记录今天的感受。"},{role:"user",content:`根据以下对话写一篇日记：\n${context}`}],temperature:0.7,max_tokens:200})});
+            if(res.ok){let data=await res.json();let diary=data.choices[0].message.content;let diaryMsg={text:diary,isMe:false,type:'diary',time:getOtherTime(),timestamp:getFullDateTime(),id:`diary_${Date.now()}`};contact.messages.push(diaryMsg);contact.lastMsg='写了一篇日记';saveData();renderMessages(currentContactId);showNotification(contact.name, `写了一篇日记: ${diary.substring(0,50)}`);}
+            else{alert('日记生成失败');}
+        } catch(e){alert('日记生成失败: '+e.message);}
+        finally{isApiCalling=false;}
+    }
+    
+    function startActiveMessageTimer(){if(activeMsgTimer)clearInterval(activeMsgTimer);if(autoActiveMsg){activeMsgTimer=setInterval(()=>{if(currentContactId&&autoActiveMsg&&hasUserSentFirstMessage&&!isWaitingForReply&&!isApiCalling){sendActiveMessage();}},activeMsgInterval*60*1000);}}
+    function startDiaryTimer(){if(diaryTimer)clearInterval(diaryTimer);if(diaryInterval>0){diaryTimer=setInterval(()=>{if(currentContactId&&!isWaitingForReply&&!isApiCalling){generateDiary();}},diaryInterval*60*1000);}}
+    
+    function openAddContactModal(){document.getElementById('addContactModal').style.display='flex';}
+    function addContact(){let name=document.getElementById('newContactName').value.trim();if(!name){alert('请填写昵称');return;}let avatar='';let avatarUrl=document.getElementById('newContactAvatarUrl').value.trim();let avatarFile=document.getElementById('newContactAvatar').files[0];let finish=(av)=>{let newId='c_'+Date.now();contacts.push({id:newId,type:'contact',name:name,account:document.getElementById('newContactAccount').value.trim()||`${name}@user`,bio:document.getElementById('newContactBio').value.trim()||'暂无签名',birthday:document.getElementById('newContactBirth').value,avatar:av,lastMsg:'开始对话',lastTime:getTime(),lastTimestamp:getFullDateTime(),messages:[],pinned:false,muted:false,isBlocked:false,persona:""});saveData();renderChatList();document.getElementById('addContactModal').style.display='none';clearContactForm();alert('添加成功');};if(avatarUrl)finish(avatarUrl);else if(avatarFile){let reader=new FileReader();reader.onload=e=>finish(e.target.result);reader.readAsDataURL(avatarFile);}else finish('');}
+    function clearContactForm(){document.getElementById('newContactName').value='';document.getElementById('newContactAccount').value='';document.getElementById('newContactBio').value='';document.getElementById('newContactBirth').value='';document.getElementById('newContactAvatar').value='';document.getElementById('newContactAvatarUrl').value='';}
+    
+    function searchContact(){let account=prompt('输入对方账号或ID');if(!account)return;let found=contacts.find(c=>c.account===account);if(found){document.getElementById('searchResults').innerHTML=`<div class="search-result-item">${escapeHtml(found.name)} (${found.account})<button class="sendFriendRequestBtn" data-id="${found.id}" data-name="${found.name}" data-account="${found.account}">添加好友</button></div>`;document.querySelector('.sendFriendRequestBtn')?.addEventListener('click',()=>{sendFriendRequest(found.id,found.name,found.account);});}else{alert('未找到该用户');}}
+    function sendFriendRequest(toId,toName,toAccount){let note=prompt('附言（可选）');let request={fromId:currentUser.id,fromName:currentUser.name,fromAccount:currentUser.account,fromAvatar:currentUser.avatar,toId:toId,toName:toName,toAccount:toAccount,note:note||'',status:'pending'};friendRequests.push(request);saveData();alert('好友请求已发送');showFriendRequests();}
+    function showFriendRequests(){let container=document.getElementById('friendRequestsList');if(!container)return;let myRequests=friendRequests.filter(r=>r.toId===currentUser.id&&r.status==='pending');if(myRequests.length===0){container.innerHTML='<div class="empty-state">暂无好友请求</div>';return;}container.innerHTML=myRequests.map(r=>`<div class="friend-request-item">${escapeHtml(r.fromName)} (${r.fromAccount}) 请求添加好友<br>附言: ${escapeHtml(r.note)}<div><button class="acceptReqBtn" data-id="${r.fromId}">同意</button><button class="rejectReqBtn" data-id="${r.fromId}">拒绝</button></div></div>`).join('');document.querySelectorAll('.acceptReqBtn').forEach(btn=>btn.addEventListener('click',()=>{acceptFriendRequest(btn.dataset.id);}));document.querySelectorAll('.rejectReqBtn').forEach(btn=>btn.addEventListener('click',()=>{rejectFriendRequest(btn.dataset.id);}));}
+    function acceptFriendRequest(fromId){let request=friendRequests.find(r=>r.fromId===fromId&&r.toId===currentUser.id);if(request){let existing=contacts.find(c=>c.account===request.fromAccount);if(!existing){contacts.push({id:'c_'+Date.now(),name:request.fromName,account:request.fromAccount,avatar:request.fromAvatar,bio:'暂无',lastMsg:'你们已成为好友',lastTime:getTime(),lastTimestamp:getFullDateTime(),messages:[],pinned:false,muted:false,isBlocked:false,persona:""});saveData();renderChatList();}friendRequests=friendRequests.filter(r=>!(r.fromId===fromId&&r.toId===currentUser.id));saveData();alert('已添加好友');showFriendRequests();}}
+    function rejectFriendRequest(fromId){friendRequests=friendRequests.filter(r=>!(r.fromId===fromId&&r.toId===currentUser.id));saveData();alert('已拒绝');showFriendRequests();}
+    
+    function showMaskPage(){document.getElementById('maskName').value='';document.getElementById('maskAccount').value='';document.getElementById('maskBio').value='';document.getElementById('maskAvatar').value='';document.getElementById('maskAvatarUrl').value='';renderSavedMasks();document.getElementById('maskPage').style.display='flex';}
+    function saveMask(){let name=document.getElementById('maskName').value.trim();if(!name){alert('请输入昵称');return;}let account=document.getElementById('maskAccount').value.trim()||name+'@mask';let bio=document.getElementById('maskBio').value.trim()||'面具账户';let avatarUrl=document.getElementById('maskAvatarUrl').value.trim();let avatarFile=document.getElementById('maskAvatar').files[0];let finish=(av)=>{let mask={id:Date.now(),name,account,bio,avatar:av};if(!currentUser.savedMasks)currentUser.savedMasks=[];currentUser.savedMasks.push(mask);saveData();renderSavedMasks();alert('面具账户已保存');};if(avatarUrl)finish(avatarUrl);else if(avatarFile){let reader=new FileReader();reader.onload=e=>finish(e.target.result);reader.readAsDataURL(avatarFile);}else finish('');}
+    function renderSavedMasks(){let container=document.getElementById('savedMasksList');if(!container)return;let masks=currentUser.savedMasks||[];if(masks.length===0){container.innerHTML='<div class="empty-state">暂无保存的面具账户</div>';return;}container.innerHTML=masks.map(m=>`<div class="contact-list-item"><div class="chat-avatar" style="background-image:url(${m.avatar||''})"></div><div><div>${escapeHtml(m.name)}</div><div class="chat-last">${escapeHtml(m.account)}</div></div><button class="switchToMaskBtn" data-id="${m.id}">切换</button></div>`).join('');document.querySelectorAll('.switchToMaskBtn').forEach(btn=>btn.addEventListener('click',()=>{let mask=masks.find(m=>m.id==btn.dataset.id);if(mask){if(!mainUserBackup&&currentUser.isMain)mainUserBackup={name:currentUser.name,account:currentUser.account,bio:currentUser.bio,avatar:currentUser.avatar};currentUser.name=mask.name;currentUser.account=mask.account;currentUser.bio=mask.bio;currentUser.avatar=mask.avatar;currentUser.isMain=false;saveData();updateMyHome();renderChatList();alert('已切换到面具账户');document.getElementById('maskPage').style.display='none';}}));}
+    function resetToMain(){if(mainUserBackup){currentUser.name=mainUserBackup.name;currentUser.account=mainUserBackup.account;currentUser.bio=mainUserBackup.bio;currentUser.avatar=mainUserBackup.avatar;currentUser.isMain=true;saveData();updateMyHome();renderChatList();alert('已回到主账户');document.getElementById('maskPage').style.display='none';}else{alert('无主账户备份');}}
+    
+    function saveGlobalSettings(){
+        globalPersona=document.getElementById('globalPersona').value;themeMode=document.getElementById('themeMode').value;temperature=parseFloat(document.getElementById('temperature').value);memoryCount=parseInt(document.getElementById('memoryCount').value);apiUrl=document.getElementById('apiUrl').value.trim();apiKey=document.getElementById('apiKey').value.trim();let selectedModel=document.getElementById('apiModel').value;apiModel=selectedModel==='custom'?document.getElementById('customModel').value.trim():selectedModel;replyIntervalSec=parseInt(document.getElementById('replyIntervalSec').value);myTimezone=parseInt(document.getElementById('myTimezone').value);otherTimezone=parseInt(document.getElementById('otherTimezone').value);autoTranslate=document.getElementById('autoTranslateToggle').value==='true';targetLang=document.getElementById('targetLang').value;autoActiveMsg=document.getElementById('autoActiveMsg').value==='true';activeMsgInterval=parseInt(document.getElementById('activeMsgInterval').value);diaryInterval=parseInt(document.getElementById('diaryInterval').value);globalRoundAvatar=document.getElementById('globalRoundAvatar').value==='true';showOtherAvatar=document.getElementById('showOtherAvatar').value==='true';showMyAvatar=document.getElementById('showMyAvatar').value==='true';globalLanguage=document.getElementById('globalLanguage').value;apiConfigured=!!(apiUrl&&apiKey);maxReplyCount=1;applyTheme();saveData();startActiveMessageTimer();startDiaryTimer();alert('保存成功');document.getElementById('settingsPage').style.display='none';
+        applyAvatarStyles();
+    }
+    function saveStyleSettings(){myBubbleStart=document.getElementById('myBubbleStart').value;myBubbleEnd=document.getElementById('myBubbleEnd').value;otherBubbleStart=document.getElementById('otherBubbleStart').value;otherBubbleEnd=document.getElementById('otherBubbleEnd').value;myFontColor=document.getElementById('myFontColor').value;otherFontColor=document.getElementById('otherFontColor').value;bgColor=document.getElementById('bgColor').value;gradientStart=document.getElementById('gradientStart').value;gradientEnd=document.getElementById('gradientEnd').value;customBubbleCss=document.getElementById('bubbleCss').value;maxReplyCount=1;updatePreviews();applyAllStyles();saveData();alert('保存成功');document.getElementById('stylePage').style.display='none';}
+    async function testApiConnection(){let url=document.getElementById('apiUrl').value.trim();let key=document.getElementById('apiKey').value.trim();let modelSelect=document.getElementById('apiModel').value;let customModel=document.getElementById('customModel').value.trim();let finalModel=(modelSelect==='custom'&&customModel)?customModel:modelSelect;if(!url||!key){alert('请填写API地址和Key');return;}let testBtn=document.getElementById('testApiBtn');let originalText=testBtn.innerText;testBtn.innerText='测试中...';testBtn.disabled=true;try{let res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${key}`},body:JSON.stringify({model:finalModel,messages:[{role:"user",content:"请回复'连接成功'四个字"}],max_tokens:20})});if(res.ok){let data=await res.json();let reply=data.choices?.[0]?.message?.content;alert(`API连接成功！\n模型回复: ${reply||'无回复'}`);}else{let errText=await res.text();alert(`API测试失败 (${res.status})\n${errText.substring(0,100)}`);}}catch(e){alert(`网络错误: ${e.message}`);}finally{testBtn.innerText=originalText;testBtn.disabled=false;}}
+    
+    function openContactProfile(){let contact=contacts.find(c=>c.id===currentContactId);if(!contact){alert('请先选择一个联系人');return;}document.getElementById('editContactName').value=contact.name||'';document.getElementById('editContactAccount').value=contact.account||'';document.getElementById('editContactBio').value=contact.bio||'';document.getElementById('editContactBirth').value=contact.birthday||'';document.getElementById('editContactPinned').value=contact.pinned?'true':'false';document.getElementById('editContactMuted').value=contact.muted?'true':'false';document.getElementById('editContactBlocked').value=contact.isBlocked?'true':'false';document.getElementById('contactProfileModal').style.display='flex';}
+    function saveContactProfile(){let contact=contacts.find(c=>c.id===currentContactId);if(!contact)return;contact.name=document.getElementById('editContactName').value;contact.account=document.getElementById('editContactAccount').value;contact.bio=document.getElementById('editContactBio').value;contact.birthday=document.getElementById('editContactBirth').value;contact.pinned=document.getElementById('editContactPinned').value==='true';contact.muted=document.getElementById('editContactMuted').value==='true';contact.isBlocked=document.getElementById('editContactBlocked').value==='true';let file=document.getElementById('editContactAvatar').files[0];if(file){let reader=new FileReader();reader.onload=e=>{contact.avatar=e.target.result;saveData();renderChatList();if(currentContactId===contact.id)document.getElementById('chatHeaderName').innerText=contact.name;alert('保存成功');document.getElementById('contactProfileModal').style.display='none';};reader.readAsDataURL(file);}else{saveData();renderChatList();if(currentContactId===contact.id)document.getElementById('chatHeaderName').innerText=contact.name;alert('保存成功');document.getElementById('contactProfileModal').style.display='none';}}
+    function deleteContact(){let contact=contacts.find(c=>c.id===currentContactId);if(contact&&confirm('确定要删除该好友吗？')){contacts=contacts.filter(c=>c.id!==currentContactId);saveData();renderChatList();document.getElementById('singleChatView').style.display='none';document.getElementById('chatListView').style.display='block';currentContactId=null;document.getElementById('contactProfileModal').style.display='none';alert('已删除');}}
+    function clearChatHistory(){let contact=contacts.find(c=>c.id===currentContactId);if(contact&&confirm('确定要清空聊天记录吗？')){contact.messages=[];contact.lastMsg='暂无消息';saveData();renderMessages(currentContactId);alert('已清空');}}
+    function savePersona(){let persona=document.getElementById('contactPersona').value;let contact=contacts.find(c=>c.id===currentContactId);if(contact){contact.persona=persona;saveData();alert('人设保存成功');}}
+    
+    function showPlusMenu(){let modal=document.getElementById('specialModal');let content=document.getElementById('specialContent');content.innerHTML=`<div class="button-group"><button id="transferBtn" class="btn">${t('transfer')}</button><button id="redpacketBtn" class="btn">${t('redpacket')}</button><button id="letterBtn" class="btn">${t('letter')}</button><button id="contactCardBtn" class="btn">${t('contactCard')}</button><button id="shareOrderBtn" class="btn">${t('shareOrder')}</button><button id="voiceCallBtn" class="btn">${t('voiceCall')}</button></div>`;document.getElementById('specialTitle').innerText='选择功能';modal.style.display='flex';document.getElementById('transferBtn').onclick=()=>{modal.style.display='none';showTransferModal();};document.getElementById('redpacketBtn').onclick=()=>{modal.style.display='none';showRedpacketModal();};document.getElementById('letterBtn').onclick=()=>{modal.style.display='none';showLetterModal();};document.getElementById('contactCardBtn').onclick=()=>{modal.style.display='none';showContactCardModal();};document.getElementById('shareOrderBtn').onclick=()=>{modal.style.display='none';shareOrder();};document.getElementById('voiceCallBtn').onclick=()=>{modal.style.display='none';showVoiceCall();};}
+    function shareOrder(){if(orders.length===0){alert('暂无购买记录');return;}let order=orders[orders.length-1];let contact=contacts.find(c=>c.id===currentContactId);if(contact){let msg={type:'shareOrder',orderName:order.name,orderPrice:order.price,orderTime:order.time,isMe:true,time:getTime(),timestamp:getFullDateTime(),read:true};contact.messages.push(msg);contact.lastMsg='[分享购买记录]';saveData();renderMessages(currentContactId);alert('已分享');}}
+    function showTransferModal(){let modal=document.getElementById('specialModal');let content=document.getElementById('specialContent');content.innerHTML=`<input type="number" id="transferAmount" placeholder="金额"><input type="text" id="transferNote" placeholder="备注"><div class="button-row"><button id="sendTransferBtn">${t('send')}</button></div>`;document.getElementById('specialTitle').innerText=t('transfer');modal.style.display='flex';document.getElementById('sendTransferBtn').onclick=()=>{let amount=parseFloat(document.getElementById('transferAmount').value);if(isNaN(amount)||amount<=0){alert('请输入有效金额');return;}if(currentUser.balance<amount){alert('余额不足');modal.style.display='none';return;}let note=document.getElementById('transferNote').value;let contact=contacts.find(c=>c.id===currentContactId);if(contact){let msg={type:'transfer',amount:amount,note:note,isMe:true,time:getTime(),timestamp:getFullDateTime(),id:`transfer_${Date.now()}`,read:true};contact.messages.push(msg);contact.lastMsg=`转账 ${amount}元`;contact.lastTimestamp=getFullDateTime();saveData();renderMessages(currentContactId);currentUser.balance-=amount;addTransaction('转出',-amount);alert(`转账成功，扣除${amount}元`);}modal.style.display='none';};}
+    function showRedpacketModal(){let modal=document.getElementById('specialModal');let content=document.getElementById('specialContent');content.innerHTML=`<input type="number" id="redpacketAmount" placeholder="金额"><div class="button-row"><button id="sendRedpacketBtn">${t('send')}</button></div>`;document.getElementById('specialTitle').innerText=t('redpacket');modal.style.display='flex';document.getElementById('sendRedpacketBtn').onclick=()=>{let amount=parseFloat(document.getElementById('redpacketAmount').value);if(isNaN(amount)||amount<=0){alert('请输入有效金额');return;}if(currentUser.balance<amount){alert('余额不足');modal.style.display='none';return;}let contact=contacts.find(c=>c.id===currentContactId);if(contact){let msg={type:'redpacket',amount:amount,isMe:true,time:getTime(),timestamp:getFullDateTime(),id:`redpacket_${Date.now()}`,read:true};contact.messages.push(msg);contact.lastMsg=`红包 ${amount}元`;contact.lastTimestamp=getFullDateTime();saveData();renderMessages(currentContactId);currentUser.balance-=amount;addTransaction('发红包',-amount);alert(`红包已发送，扣除${amount}元`);}modal.style.display='none';};}
+    function showLetterModal(){let modal=document.getElementById('specialModal');let content=document.getElementById('specialContent');content.innerHTML=`<textarea id="letterContent" rows="4" placeholder="写信内容..."></textarea><div class="button-row"><button id="sendLetterBtn">${t('send')}</button></div>`;document.getElementById('specialTitle').innerText=t('letter');modal.style.display='flex';document.getElementById('sendLetterBtn').onclick=()=>{let text=document.getElementById('letterContent').value.trim();if(!text){alert('请输入内容');return;}let contact=contacts.find(c=>c.id===currentContactId);if(contact){let msg={type:'letter',content:text,isMe:true,time:getTime(),timestamp:getFullDateTime(),id:`letter_${Date.now()}`,read:true};contact.messages.push(msg);contact.lastMsg='[信件]';contact.lastTimestamp=getFullDateTime();saveData();renderMessages(currentContactId);alert('信已发送');}modal.style.display='none';};}
+    function showContactCardModal(){let modal=document.getElementById('specialModal');let content=document.getElementById('specialContent');let opts='';contacts.forEach(c=>{opts+=`<option value="${c.id}">${c.name}</option>`;});content.innerHTML=`<select id="cardContactSelect">${opts}</select><div class="button-row"><button id="sendCardBtn">${t('send')}</button></div>`;document.getElementById('specialTitle').innerText=t('contactCard');modal.style.display='flex';document.getElementById('sendCardBtn').onclick=()=>{let sel=document.getElementById('cardContactSelect');let selectedId=sel.value;let targetContact=contacts.find(c=>c.id===selectedId);if(targetContact){let contact=contacts.find(c=>c.id===currentContactId);if(contact){let msg={type:'contactCard',contactName:targetContact.name,contactAccount:targetContact.account,contactAvatar:targetContact.avatar,isMe:true,time:getTime(),timestamp:getFullDateTime(),id:`card_${Date.now()}`,read:true};contact.messages.push(msg);contact.lastMsg='[名片]';contact.lastTimestamp=getFullDateTime();saveData();renderMessages(currentContactId);alert('名片已发送');}}modal.style.display='none';};}
+    function showVoiceCall(){let modal=document.getElementById('voiceCallModal');modal.style.display='block';}
+    function startVoiceInput(){if(!('webkitSpeechRecognition' in window)){alert('当前浏览器不支持语音识别');return;}recognition=new webkitSpeechRecognition();recognition.lang='zh-CN';recognition.continuous=false;recognition.interimResults=false;recognition.onresult=async function(event){let text=event.results[0][0].transcript;document.getElementById('voiceTextArea').innerHTML=`识别结果: ${text}<br>正在发送...`;let contact=contacts.find(c=>c.id===currentContactId);if(contact&&text){let userMsg={text:text,isMe:true,time:getTime(),timestamp:getFullDateTime(),id:`msg_${Date.now()}`,read:true};if(quotedMessage){userMsg.quotedMessage=quotedMessage;quotedMessage=null;}contact.messages.push(userMsg);contact.lastMsg=text;contact.lastTimestamp=getFullDateTime();saveData();renderMessages(currentContactId);document.getElementById('voiceCallModal').style.display='none';hasUserSentFirstMessage=true;await callApiAndRespond(contact,text);}};recognition.onerror=function(){alert('语音识别失败');document.getElementById('voiceCallModal').style.display='none';};recognition.start();}
+    
+    function showContactsList(){let container=document.getElementById('contactsListPage');container.innerHTML='';if(contacts.length===0){container.innerHTML='<div class="empty-state">暂无联系人</div>';}else{contacts.forEach(c=>{let div=document.createElement('div');div.className='contact-list-item';let av=document.createElement('div');av.className='chat-avatar';if(c.avatar)av.style.backgroundImage=`url(${c.avatar})`;let info=document.createElement('div');info.className='chat-info';let nameSpan=document.createElement('div');nameSpan.className='chat-name';nameSpan.innerText=c.name;info.appendChild(nameSpan);div.appendChild(av);div.appendChild(info);div.addEventListener('click',()=>{showContactProfile(c);});container.appendChild(div);});}document.getElementById('contactsPage').style.display='flex';showFriendRequests();}
+    function showContactProfile(contact){
+        let container=document.getElementById('contactProfileContent');container.innerHTML=`<div class="profile-card"><div class="profile-header"><div class="profile-avatar-large" style="background-image:url(${contact.avatar||''})"></div><div class="profile-info-large"><div class="profile-name-large">${escapeHtml(contact.name)}</div><div class="profile-account-large">${escapeHtml(contact.account)}</div><div class="profile-bio-large">${escapeHtml(contact.bio)}</div><div class="button-row"><button id="transferToContactBtn" class="btn">${t('transfer')}</button><button id="viewPhoneRequestBtn" class="btn">查看手机</button></div></div></div><div class="stat-row"><div class="stat-item"><div class="stat-number">${contact.messages?.length||0}</div><div class="stat-label">聊天</div></div><div class="stat-item"><div class="stat-number">${contact.feeds?.length||0}</div><div class="stat-label">动态</div></div></div></div><div class="settings-section"><div class="settings-title">动态</div><div id="contactFeedsList"></div></div>`;
+        let feedsDiv=document.getElementById('contactFeedsList');if(contact.feeds&&contact.feeds.length>0){feedsDiv.innerHTML=contact.feeds.slice().reverse().map(f=>`<div class="feed-item"><div class="feed-header"><div class="feed-author">${escapeHtml(contact.name)}</div><div class="feed-time">${f.time}</div></div><div class="feed-text">${escapeHtml(f.text)}</div><div class="feed-actions"><button class="like-feed-btn-c" data-id="${f.timestamp}">${t('like')}</button><button class="comment-feed-btn-c" data-id="${f.timestamp}">${t('comment')}</button></div></div>`).join('');}else{feedsDiv.innerHTML='<div class="empty-state">暂无动态</div>';}
+        document.getElementById('transferToContactBtn').onclick=()=>{let amount=prompt("输入转账金额");if(amount&&!isNaN(amount)){if(currentUser.balance>=parseFloat(amount)){currentUser.balance-=parseFloat(amount);addTransaction('转出',-parseFloat(amount));alert(`向${contact.name}转账成功`);}else{alert("余额不足");}}};
+        document.getElementById('viewPhoneRequestBtn').onclick=()=>{let confirmMsg=confirm(`向${contact.name}发送查看手机申请吗？对方同意后才能查看。`);if(confirmMsg){alert(`已向${contact.name}发送申请，等待对方同意`);}};
+        document.getElementById('contactProfilePageName').innerText=contact.name;document.getElementById('contactProfilePage').style.display='flex';
+    }
+    
+    function modifyBalance(){let modal=document.getElementById('specialModal');let content=document.getElementById('specialContent');content.innerHTML=`<input type="number" id="newBalance" placeholder="新余额"><div class="button-row"><button id="setBalanceBtn">${t('confirm')}</button></div>`;document.getElementById('specialTitle').innerText='修改余额';modal.style.display='flex';document.getElementById('setBalanceBtn').onclick=()=>{let newBal=parseFloat(document.getElementById('newBalance').value);if(!isNaN(newBal)){currentUser.balance=newBal;addTransaction('修改余额',newBal-(currentUser.transactions?.slice(-1)[0]?.amount||0));saveData();updateWalletUI();alert('余额已修改');}modal.style.display='none';};}
+    function renderShop(){let searchTerm=document.getElementById('shopSearch')?.value.toLowerCase()||'';let filtered=products.filter(p=>p.name.toLowerCase().includes(searchTerm));let container=document.getElementById('productList');container.innerHTML=filtered.map(p=>`<div class="product-card"><div class="product-img" style="background-image:url(${p.img||''}); background-size:cover;"></div><div class="product-info"><div class="product-name">${escapeHtml(p.name)}</div><div class="product-price">¥${p.price}</div><div class="product-desc">${escapeHtml(p.desc)}</div><div class="button-group"><button class="addToCartBtn" data-id="${p.id}">加入购物车</button><button class="buyNowBtn" data-id="${p.id}">购买</button><button class="askServiceBtn" data-id="${p.id}">询问客服</button></div></div></div>`).join('');document.querySelectorAll('.addToCartBtn').forEach(btn=>btn.addEventListener('click',(e)=>{let id=parseInt(btn.dataset.id);let p=products.find(pr=>pr.id===id);if(p){cart.push(p);saveData();alert('已加入购物车');}}));document.querySelectorAll('.buyNowBtn').forEach(btn=>btn.addEventListener('click',(e)=>{let id=parseInt(btn.dataset.id);let p=products.find(pr=>pr.id===id);if(p&&currentUser.balance>=p.price){currentUser.balance-=p.price;orders.push({...p,time:getTime()});addTransaction('购买商品',-p.price);saveData();alert(`购买成功，扣除${p.price}元`);}else{alert('余额不足');}}));document.querySelectorAll('.askServiceBtn').forEach(btn=>btn.addEventListener('click',()=>{document.getElementById('customerServicePage').style.display='flex';renderCSMessages();}));}
+    function renderCart(){let container=document.getElementById('cartList');if(cart.length===0){container.innerHTML='<div class="empty-state">购物车为空</div>';}else{container.innerHTML=cart.map((item,idx)=>`<div class="product-card"><div>${escapeHtml(item.name)} - ¥${item.price}</div><button class="removeCartBtn" data-idx="${idx}">移除</button></div>`).join('');document.querySelectorAll('.removeCartBtn').forEach(btn=>btn.addEventListener('click',()=>{cart.splice(parseInt(btn.dataset.idx),1);saveData();renderCart();}));}}
+    function checkout(){let total=cart.reduce((s,i)=>s+i.price,0);if(currentUser.balance>=total){currentUser.balance-=total;cart.forEach(item=>orders.push({...item,time:getTime()}));addTransaction('购物车结算',-total);cart=[];saveData();alert('购买成功');renderCart();}else{alert('余额不足');}}
+    function renderCSMessages(){let area=document.getElementById('csMessagesArea');area.innerHTML='';csMessages.forEach(msg=>{let wrapper=document.createElement('div');wrapper.className=`message-wrapper ${msg.isMe?'message-ai-wrapper':'message-you-wrapper'}`;let bubble=document.createElement('div');bubble.className='bubble';bubble.innerText=msg.text;wrapper.appendChild(bubble);area.appendChild(wrapper);});area.scrollTop=area.scrollHeight;}
+    async function sendCSMessage(){let input=document.getElementById('csInput');let text=input.value.trim();if(!text)return;let userMsg={text:text,isMe:true};csMessages.push(userMsg);renderCSMessages();input.value='';if(apiConfigured){try{let res=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model:apiModel,messages:[{role:"system",content:"你是一个专业的客服，可以玩梗，语气亲切"},...csMessages.filter(m=>!m.isMe).map(m=>({role:"user",content:m.text})),{role:"user",content:text}],temperature:0.8,max_tokens:200})});let reply="亲，有什么可以帮您~";if(res.ok){let data=await res.json();reply=data.choices[0].message.content;}let aiMsg={text:reply,isMe:false};csMessages.push(aiMsg);renderCSMessages();}catch(e){csMessages.push({text:"客服网络开小差了，请稍后再试~",isMe:false});renderCSMessages();}}else{csMessages.push({text:"请先在设置中配置API密钥哦~",isMe:false});renderCSMessages();}}
+    function addProduct(){let modal=document.getElementById('specialModal');let content=document.getElementById('specialContent');content.innerHTML=`<input type="text" id="newProductName" placeholder="商品名称"><input type="number" id="newProductPrice" placeholder="价格"><input type="text" id="newProductDesc" placeholder="简介"><input type="text" id="newProductImg" placeholder="图片URL"><input type="file" id="newProductImgFile" accept="image/*"><div class="button-row"><button id="confirmAddProductBtn">${t('confirm')}</button></div>`;document.getElementById('specialTitle').innerText='添加商品';modal.style.display='flex';document.getElementById('confirmAddProductBtn').onclick=()=>{let name=document.getElementById('newProductName').value.trim();let price=parseFloat(document.getElementById('newProductPrice').value);let desc=document.getElementById('newProductDesc').value;let imgUrl=document.getElementById('newProductImg').value;let imgFile=document.getElementById('newProductImgFile').files[0];if(!name||isNaN(price)){alert('请填写完整信息');return;}let finishImg=(img)=>{let newId=Date.now();products.push({id:newId,name,price,desc,img});saveData();renderShop();modal.style.display='none';alert('商品添加成功');};if(imgFile){let reader=new FileReader();reader.onload=e=>finishImg(e.target.result);reader.readAsDataURL(imgFile);}else{finishImg(imgUrl);}};}
+    function viewOrders(){let container=document.getElementById('productList');if(orders.length===0)container.innerHTML='<div class="empty-state">暂无购买记录</div>';else container.innerHTML=orders.map(o=>`<div class="product-card"><div>${escapeHtml(o.name)} - ¥${o.price} - ${o.time}</div><button class="shareOrderRecordBtn" data-name="${o.name}" data-price="${o.price}" data-time="${o.time}">${t('shareOrder')}</button></div>`).join('');document.querySelectorAll('.shareOrderRecordBtn').forEach(btn=>btn.addEventListener('click',()=>{let name=btn.dataset.name,price=btn.dataset.price,time=btn.dataset.time;let contactId=prompt('输入联系人ID分享');let contact=contacts.find(c=>c.id===contactId||c.name===contactId);if(contact){let msg={type:'shareOrder',orderName:name,orderPrice:price,orderTime:time,isMe:true,time:getTime(),timestamp:getFullDateTime(),read:true};contact.messages.push(msg);contact.lastMsg='[分享购买记录]';saveData();alert('已分享');}else{alert('联系人不存在');}}));}
+    function applyBackgroundImage(){let url=document.getElementById('bgImageUrl').value.trim();let file=document.getElementById('bgImageFile').files[0];if(url){bgImage=url;applyAllStyles();saveData();alert('已应用');}else if(file){let reader=new FileReader();reader.onload=e=>{bgImage=e.target.result;applyAllStyles();saveData();alert('已应用');};reader.readAsDataURL(file);}else alert('请提供图片链接或文件');}
+    function clearBackgroundImage(){bgImage='';applyAllStyles();saveData();alert('已清除');}
+    function applyGradient(){gradientStart=document.getElementById('gradientStart').value;gradientEnd=document.getElementById('gradientEnd').value;bgImage='';applyAllStyles();saveData();}
+    function applyBubbleCss(){customBubbleCss=document.getElementById('bubbleCss').value;applyAllStyles();saveData();alert('CSS已应用');}
+    function applyFont(){let url=document.getElementById('fontUrl').value.trim();if(url){let style=document.createElement('style');style.textContent=`@font-face { font-family: 'CustomFont'; src: url('${url}'); } body, input, textarea, button { font-family: 'CustomFont', -apple-system, monospace !important; }`;document.head.appendChild(style);alert('字体已应用，如未生效请检查链接');}else alert('请输入字体链接');}
+    function resetFont(){let styles=document.querySelectorAll('style');styles.forEach(s=>{if(s.textContent.includes('CustomFont'))s.remove();});alert('已恢复默认字体');}
+    function applyHomeBackgroundImg(){let url=document.getElementById('homeBgUrl').value.trim();let file=document.getElementById('homeBgFile').files[0];if(url){homeBgImage=url;applyHomeBackground();saveData();alert('已应用');}else if(file){let reader=new FileReader();reader.onload=e=>{homeBgImage=e.target.result;applyHomeBackground();saveData();alert('已应用');};reader.readAsDataURL(file);}else alert('请提供图片链接或文件');}
+    function clearHomeBackgroundImg(){homeBgImage='';applyHomeBackground();saveData();alert('已恢复默认');}
+    function applyPlaceholder(){let val=document.getElementById('inputPlaceholder').value.trim();if(val){inputPlaceholderText=val;document.getElementById('messageInput').placeholder=val;saveData();alert('已应用');}else{alert('请输入文案');}}
+    
+    // 事件绑定
+    document.getElementById('enterChatBtn')?.addEventListener('click',()=>{let name=document.getElementById('userName').value.trim();if(!name){alert('请填写昵称');return;}currentUser.name=name;currentUser.phone=document.getElementById('userPhone').value.trim();currentUser.birth=document.getElementById('userBirth').value;currentUser.bio=document.getElementById('userBio').value.trim();currentUser.account=document.getElementById('userAccount').value.trim();if(!currentUser.balance)currentUser.balance=100;let file=document.getElementById('userAvatarFile').files[0];let complete=()=>{saveData();loadData();document.getElementById('entryView').style.display='none';document.getElementById('chatListView').style.display='block';renderChatList();};if(file){let reader=new FileReader();reader.onload=e=>{currentUser.avatar=e.target.result;complete();};reader.readAsDataURL(file);}else complete();});
+    document.getElementById('addContactBtn')?.addEventListener('click',openAddContactModal);
+    document.getElementById('confirmAddContactBtn')?.addEventListener('click',addContact);
+    document.getElementById('cancelAddContactModalBtn')?.addEventListener('click',()=>{document.getElementById('addContactModal').style.display='none';clearContactForm();});
+    document.getElementById('sendMsgBtn')?.addEventListener('click',sendMessage);
+    document.getElementById('messageInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
+    document.getElementById('backToListBtn')?.addEventListener('click',()=>{document.getElementById('singleChatView').style.display='none';document.getElementById('chatListView').style.display='block';currentContactId=null;renderChatList();hasUserSentFirstMessage=false;});
+    document.getElementById('settingsBtn')?.addEventListener('click',()=>{document.getElementById('settingsPage').style.display='flex';});
+    document.getElementById('settingsBackBtn')?.addEventListener('click',()=>{saveGlobalSettings();});
+    document.getElementById('openStylePageBtn')?.addEventListener('click',()=>{let contact=contacts.find(c=>c.id===currentContactId);if(contact)document.getElementById('contactPersona').value=contact.persona||'';document.getElementById('stylePage').style.display='flex';});
+    document.getElementById('styleBackBtn')?.addEventListener('click',()=>{saveStyleSettings();});
+    document.getElementById('testApiBtn')?.addEventListener('click',testApiConnection);
+    document.getElementById('applyBubbleCssBtn')?.addEventListener('click',applyBubbleCss);
+    document.getElementById('applyBgImageBtn')?.addEventListener('click',applyBackgroundImage);
+    document.getElementById('clearBgImageBtn')?.addEventListener('click',clearBackgroundImage);
+    document.getElementById('applyGradientBtn')?.addEventListener('click',applyGradient);
+    document.getElementById('worldbookBtn')?.addEventListener('click',()=>{document.getElementById('worldbookPage').style.display='flex';});
+    document.getElementById('worldbookBackBtn')?.addEventListener('click',()=>{document.getElementById('worldbookPage').style.display='none';});
+    document.getElementById('saveWorldbookBtn')?.addEventListener('click',()=>{worldbookContent=document.getElementById('worldbookText').value;saveData();alert('保存成功');});
+    document.getElementById('myHomeBtn')?.addEventListener('click',()=>{updateMyHome();document.getElementById('myhomePage').style.display='flex';});
+    document.getElementById('myhomeBackBtn')?.addEventListener('click',()=>{document.getElementById('myhomePage').style.display='none';});
+    document.getElementById('editMyProfileBtn')?.addEventListener('click',editMyProfile);
+    document.getElementById('confirmEditProfileBtn')?.addEventListener('click',saveMyProfile);
+    document.getElementById('cancelEditProfileBtn')?.addEventListener('click',()=>{document.getElementById('editProfileModal').style.display='none';});
+    document.getElementById('addFeedBtn')?.addEventListener('click',()=>{document.getElementById('addFeedModal').style.display='flex';});
+    document.getElementById('confirmFeedBtn')?.addEventListener('click',addFeed);
+    document.getElementById('cancelFeedBtn')?.addEventListener('click',()=>{document.getElementById('addFeedModal').style.display='none';document.getElementById('feedContent').value='';});
+    document.getElementById('apiModel')?.addEventListener('change',(e)=>{document.getElementById('customModelDiv').style.display=e.target.value==='custom'?'block':'none';});
+    document.getElementById('openContactProfileBtn')?.addEventListener('click',openContactProfile);
+    document.getElementById('saveContactBtn')?.addEventListener('click',saveContactProfile);
+    document.getElementById('deleteContactBtn')?.addEventListener('click',deleteContact);
+    document.getElementById('clearChatHistoryBtn')?.addEventListener('click',clearChatHistory);
+    document.getElementById('closeContactModalBtn')?.addEventListener('click',()=>{document.getElementById('contactProfileModal').style.display='none';});
+    document.getElementById('savePersonaBtn')?.addEventListener('click',savePersona);
+    document.getElementById('applyFontBtn')?.addEventListener('click',applyFont);
+    document.getElementById('resetFontBtn')?.addEventListener('click',resetFont);
+    document.getElementById('plusBtn')?.addEventListener('click',showPlusMenu);
+    document.getElementById('walletBtn')?.addEventListener('click',()=>{updateWalletUI();document.getElementById('walletPage').style.display='flex';});
+    document.getElementById('walletBackBtn')?.addEventListener('click',()=>{document.getElementById('walletPage').style.display='none';});
+    document.getElementById('modifyBalanceBtn')?.addEventListener('click',modifyBalance);
+    document.getElementById('contactsListBtn')?.addEventListener('click',showContactsList);
+    document.getElementById('contactsBackBtn')?.addEventListener('click',()=>{document.getElementById('contactsPage').style.display='none';});
+    document.getElementById('contactProfileBackBtn')?.addEventListener('click',()=>{document.getElementById('contactProfilePage').style.display='none';});
+    document.getElementById('shopBtn')?.addEventListener('click',()=>{renderShop();document.getElementById('shopPage').style.display='flex';});
+    document.getElementById('shopBackBtn')?.addEventListener('click',()=>{document.getElementById('shopPage').style.display='none';});
+    document.getElementById('addProductBtn')?.addEventListener('click',addProduct);
+    document.getElementById('viewCartPageBtn')?.addEventListener('click',()=>{renderCart();document.getElementById('cartPage').style.display='flex';});
+    document.getElementById('cartBackBtn')?.addEventListener('click',()=>{document.getElementById('cartPage').style.display='none';});
+    document.getElementById('checkoutBtn')?.addEventListener('click',checkout);
+    document.getElementById('viewOrdersBtn')?.addEventListener('click',viewOrders);
+    document.getElementById('shopSearch')?.addEventListener('input',renderShop);
+    document.getElementById('csBackBtn')?.addEventListener('click',()=>{document.getElementById('customerServicePage').style.display='none';});
+    document.getElementById('csSendBtn')?.addEventListener('click',sendCSMessage);
+    document.getElementById('csInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendCSMessage();});
+    document.getElementById('startVoiceBtn')?.addEventListener('click',startVoiceInput);
+    document.getElementById('closeVoiceBtn')?.addEventListener('click',()=>{document.getElementById('voiceCallModal').style.display='none';});
+    document.getElementById('specialCancel')?.addEventListener('click',()=>{document.getElementById('specialModal').style.display='none';});
+    document.getElementById('cancelMultiSelectBtn')?.addEventListener('click',disableMultiSelectMode);
+    document.getElementById('deleteSelectedBtn')?.addEventListener('click',()=>{if(confirm('确定要删除选中的消息吗？')){let contact=contacts.find(c=>c.id===currentContactId);if(contact){let newMessages=contact.messages.filter((_,idx)=>!selectedMessages.has(idx));contact.messages=newMessages;if(newMessages.length>0)contact.lastMsg=newMessages[newMessages.length-1].text;else contact.lastMsg='暂无消息';saveData();disableMultiSelectMode();renderMessages(currentContactId);}}});
+    document.getElementById('confirmEditMsgBtn')?.addEventListener('click',()=>{if(currentEditingMessage){let newText=document.getElementById('editMessageText').value;let contact=contacts.find(c=>c.id===currentEditingMessage.contactId);if(contact&&contact.messages[currentEditingMessage.idx]){contact.messages[currentEditingMessage.idx].text=newText;contact.lastMsg=newText;saveData();renderMessages(currentEditingMessage.contactId);}document.getElementById('editMessageModal').style.display='none';currentEditingMessage=null;}});
+    document.getElementById('cancelEditMsgBtn')?.addEventListener('click',()=>{document.getElementById('editMessageModal').style.display='none';currentEditingMessage=null;});
+    document.getElementById('maskBtn')?.addEventListener('click',showMaskPage);
+    document.getElementById('maskBackBtn')?.addEventListener('click',()=>{document.getElementById('maskPage').style.display='none';});
+    document.getElementById('saveMaskBtn')?.addEventListener('click',saveMask);
+    document.getElementById('resetToMainBtn')?.addEventListener('click',resetToMain);
+    document.getElementById('searchContactBtn')?.addEventListener('click',searchContact);
+    document.getElementById('diaryBtn')?.addEventListener('click',()=>{if(currentContactId)generateDiary();else alert('请先进入聊天');});
+    document.getElementById('applyHomeBgBtn')?.addEventListener('click',applyHomeBackgroundImg);
+    document.getElementById('clearHomeBgBtn')?.addEventListener('click',clearHomeBackgroundImg);
+    document.getElementById('applyPlaceholderBtn')?.addEventListener('click',applyPlaceholder);
+    
+    if(Notification.permission!=="granted"&&Notification.permission!=="denied")Notification.requestPermission();
+    loadData();setInterval(()=>{document.getElementById('currentTime').innerText=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});},1000);
+</script>
+</body>
+</html>
